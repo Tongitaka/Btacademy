@@ -1,0 +1,31 @@
+v20 - Accueil (étape 1)
+- Après le splash : 3 slides plates (Apprenez pas à pas / Simulateurs / Certificat), glisser ou flèche avec anneau de progression, "Passer", points de pagination, fond pastel qui change.
+- Écran de choix : Se connecter / Créer un compte (+ revoir l'introduction, langue). Affiché aussi après déconnexion ; les slides ne s'affichent qu'au premier lancement.
+- Formulaire connexion/inscription : bouton Retour vers l'écran de choix.
+- Nouveau logo (splash, accueil, certificat, favicon, icônes PWA 192/512, logo.jpg, logo_3d.png).
+- sw.js : cache v20.
+
+v21 - Accueil flat (étape 2)
+- Petit logo toujours visible en haut (accueil et onglets), clic = retour accueil ; avatar = profil.
+- Accueil : carte "Continuer", 3 stats (progression, leçons, certificats), 4 accès rapides, bannières, cours populaires, annonces flat.
+- Langue et thème restent dans l'onglet Profil.
+
+v22 - Connexion / Inscription (étape 3)
+- En-tête pastel (vert connexion, jaune inscription) avec logo, retour et langue ; lien "Pas encore de compte ?" / "Déjà un compte ?".
+- Inscription en 3 étapes (Vous · Contact et parcours · Paiement et sécurité) avec barre de progression et vérification à chaque étape.
+- Erreurs dans un encadré, bouton "…" pendant l'envoi (anti double-clic), jauge de mot de passe.
+- Changer de langue ne vide plus les champs.
+
+v23 - Responsive : tous les écrans
+- Téléphone (320 px et plus), tablette, PC, paysage : plus aucun débordement horizontal (audit sur 8 tailles x ~40 écrans).
+- Navigation : barre flottante sur téléphone (6 boutons adaptés dès 320 px) ; barre latérale fixe sur tablette large, PC et téléphone en paysage.
+- Contenu centré avec largeur de lecture adaptée ; accueil en 2 colonnes sur grand écran ; cours, progression et simulateurs en grille.
+- Hauteur d'écran dynamique (100dvh), zones sûres (encoche), champs 16 px (pas de zoom iOS), focus clavier visible, survol souris, animations réduites si demandé.
+- Icônes des cours corrigées (n'étaient plus étirées) ; manifest : orientation libre.
+
+v24 - Notifications (étape 1 et 2)
+- APK : push Firebase (FCM) même application fermée (canal "bta" importance haute, clic = ouvre la bonne page).
+- Admin : notification « 🆕 Mpianatra vaovao » à chaque inscription ; élève : « ✅ Nekena ny kaontinao » / « ⚠ Tsy nekena » à la validation.
+- supabase/notifs_plus.sql, Edge Function push-notify (FCM + Web Push).
+
+v25 - Icône de l'APK = logo Brieville (adaptive icon), icône de notification blanche (emblème).

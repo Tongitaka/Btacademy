@@ -1,0 +1,14 @@
+ETAPE 1 - FIREBASE
+1. console.firebase.google.com > projet > (roue) Paramètres du projet > Vos applications > Ajouter une application ANDROID.
+   Nom du package : mg.brieville.academy  (exactement). Télécharger google-services.json.
+2. GitHub > repo > Settings > Secrets and variables > Actions > New repository secret
+   Nom : GOOGLE_SERVICES_JSON   Valeur : tout le contenu du fichier google-services.json.
+3. Firebase > Paramètres du projet > Comptes de service > Générer une nouvelle clé privée (fichier JSON).
+   Supabase > Edge Functions > Secrets : FCM_SERVICE_ACCOUNT = tout le contenu de ce JSON (sur une ligne ou non).
+ETAPE 2 - SUPABASE
+- SQL Editor : exécuter supabase/push.sql (si pas déjà fait) puis supabase/notifs_plus.sql
+- Edge Function push-notify : remplacer le code par supabase/functions/push-notify/index.ts (Verify JWT = OFF)
+- Secrets déjà ajoutés : PUSH_SECRET (+ VAPID_* facultatifs maintenant)
+- Database Webhook sur la table notifs (Insert + Update) vers la fonction, en-tête x-push-secret.
+ETAPE 3 - APK
+- git add -A && git commit && git push ; GitHub > Actions > Build APK > Artifacts.

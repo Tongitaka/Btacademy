@@ -1,0 +1,10 @@
+const N="bta-v24",A=["index.html","forum.js","cloud.js","config.js","manifest.json","logo.jpg","icon-192.png","icon-512.png"];
+self.addEventListener("install",e=>{self.skipWaiting();e.waitUntil(caches.open(N).then(c=>c.addAll(A)))});
+self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==N).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
+self.addEventListener("fetch",e=>{const u=new URL(e.request.url);if(e.request.method!=="GET"||u.origin!==location.origin)return;
+ e.respondWith(fetch(e.request).then(r=>{const c=r.clone();caches.open(N).then(x=>x.put(e.request,c)).catch(()=>{});return r}).catch(()=>caches.match(e.request)))});
+/* NOTIFICATIONS PUSH : reçues même quand l'app est fermée */
+self.addEventListener("push",e=>{let d={};try{d=e.data.json()}catch(x){d={body:e.data?e.data.text():""}}
+ e.waitUntil(self.registration.showNotification(d.title||"Brieville Tech Academy",{body:d.body||"",icon:"logo.jpg",badge:"logo.jpg",tag:"bta-"+(d.nid||Date.now()),renotify:true,vibrate:[120,60,120],data:{nid:d.nid||null}}))});
+self.addEventListener("notificationclick",e=>{e.notification.close();const nid=e.notification.data&&e.notification.data.nid;
+ e.waitUntil(clients.matchAll({type:"window",includeUncontrolled:true}).then(l=>{if(l.length){l[0].postMessage({nf:nid});return l[0].focus()}return clients.openWindow("./"+(nid?"?nf="+nid:""))}))});
