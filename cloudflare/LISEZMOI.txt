@@ -1,0 +1,8 @@
+Stockage des gros fichiers : Cloudflare R2 + Worker
+1) npm i -g wrangler && wrangler login
+2) wrangler r2 bucket create bta-files
+3) Dans ce dossier : wrangler deploy      (donne l'URL https://bta-files.<compte>.workers.dev)
+4) Mettre cette URL dans index.html : window.BTA_CLOUD = { ..., files: "https://bta-files.<compte>.workers.dev" }
+Alternative sans terminal : Cloudflare Dashboard > R2 (créer le bucket) > Workers (coller worker.js,
+binding R2 "BUCKET", variables SUPABASE_URL, SUPABASE_KEY, ALLOWED_ORIGIN).
+Limites : images 5 Mo, audio 10 Mo, PDF 20 Mo, vidéo 100 Mo. Seuls les comptes validés peuvent envoyer.

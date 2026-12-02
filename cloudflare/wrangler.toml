@@ -1,0 +1,12 @@
+name = "bta-media"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "bta-files"
+
+[vars]
+SUPABASE_URL = "https://iupmrukcozcilbetywwx.supabase.co"
+SUPABASE_KEY = "sb_publishable__SI-g7TqgF44Oa42ieFgOA_OeXrvJaA"
+ALLOWED_ORIGIN = "*"   # remplacez par l'URL de votre site une fois en ligne

@@ -16,6 +16,8 @@ const txt = (n: any) => {
     case "ok": return "✅ Nekena ny kaontinao. Afaka mianatra ianao izao !";
     case "no": return `⚠ Tsy nekena ny kaontinao${sn ? " : " + sn : ""}`;
     case "ann": return `📣 Fanambarana vaovao : ${sn}`;
+    case "cert_req": return `🎓 Demande certificat (${by}) : ${sn}`;
+    case "cert_ready": return `📜 Vonona ny certificat-nao : ${sn}`;
     default: return sn;
   }
 };
@@ -40,7 +42,7 @@ async function fcmSend(sa: any, token: string, title: string, body: string, nid:
   const r = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, {
     method: "POST", headers: { Authorization: "Bearer " + at, "Content-Type": "application/json" },
     body: JSON.stringify({ message: { token, notification: { title, body }, data: { nid: String(nid) },
-      android: { priority: "HIGH", ttl: "86400s", notification: { channel_id: "bta", sound: "default" } } } }) });
+      android: { priority: "HIGH", ttl: "86400s", notification: { channel_id: "bta", sound: "default", default_sound: true, default_vibrate_timings: true, notification_priority: "PRIORITY_MAX", visibility: "PUBLIC" } } } }) });
   if (r.ok) return "ok";
   const t = await r.text();
   console.log("fcm error", r.status, t);

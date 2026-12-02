@@ -1,0 +1,7 @@
+FORUM : PHOTO, CAMERA, VIDEO, VOCAL, AUDIO, FICHIER  (stockage Cloudflare R2)
+
+1) CLOUDFLARE : Workers & Pages > bta-media > Edit code : remplacer tout par cloudflare/worker.js (v28) > Deploy.
+   (Variables SUPABASE_URL / SUPABASE_KEY / ALLOWED_ORIGIN et binding R2 BUCKET déjà en place.)
+2) SUPABASE : SQL Editor > exécuter supabase/forum_media.sql  (colonnes img, aud, vid, fil, filn + texte des notifications).
+3) APK : git push puis Actions > Build APK (permissions CAMERA et RECORD_AUDIO ajoutées automatiquement).
+Limites : photo 5 Mo (réduite automatiquement), audio 10 Mo, vocal 3 min, fichier 20 Mo, vidéo 100 Mo.

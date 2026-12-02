@@ -34,4 +34,53 @@ window.BTA_UPLOAD=async function(file){if(!B.files||!TOK)throw new Error("files"
 window.img=function(file,cb,w=700){if(!file)return;if(!B.files||!TOK)return img0(file,cb,w);
 const r=new FileReader();r.onload=()=>{const i=new Image();i.onload=()=>{const k=Math.min(1,w/i.width),c=document.createElement("canvas");c.width=i.width*k;c.height=i.height*k;c.getContext("2d").drawImage(i,0,0,c.width,c.height);
 c.toBlob(async b=>{try{cb(await window.BTA_UPLOAD(b))}catch(e){img0(file,cb,w)}},"image/jpeg",.8)};i.src=r.result};r.readAsDataURL(file)};
+
+window.BTA_UPLOAD_CERT=async function(input,fileName="certificat.jpg"){
+  let blob=input;
+  if(typeof input==="string"&&input.startsWith("data:")){const res=await fetch(input);blob=await res.blob()}
+  if(!blob||!(blob instanceof Blob))throw new Error("Fichier certificat invalide");
+  const file=new File([blob],fileName,{type:blob.type||"image/jpeg"});
+  return await window.BTA_UPLOAD(file);
+};
+window.BTA_REQUEST_CERT=async function(courseIdx=0,courseTitle="Bureautique (Word · Excel · PowerPoint)"){
+  if(!window.U||!window.U.id)throw new Error("Session introuvable");
+  const rows=await api(`/rest/v1/cert_requests?uid=eq.${window.U.id}&course_idx=eq.${courseIdx}&order=requested_at.desc&limit=1`);
+  if(rows&&rows[0]&&(rows[0].status==="pending"||rows[0].status==="ready"))return rows[0];
+  const created=await api("/rest/v1/cert_requests",{
+    method:"POST",
+    headers:{Prefer:"return=representation"},
+    body:JSON.stringify({
+      uid:window.U.id,
+      course_idx:courseIdx,
+      course_title:courseTitle,
+      status:"pending",
+      cert_ref:`BTA-${String(courseIdx+1).padStart(4,"0")}-${new Date().getFullYear()}`
+    })
+  });
+  return Array.isArray(created)?created[0]:created;
+};
+window.BTA_LIST_CERTS=async function(){
+  if(!window.U||!window.U.id)return [];
+  const q=window.U.role==="admin"
+    ?"/rest/v1/cert_requests?select=*&order=requested_at.desc"
+    :`/rest/v1/cert_requests?uid=eq.${window.U.id}&select=*&order=requested_at.desc`;
+  return (await api(q))||[];
+};
+window.BTA_APPROVE_CERT=async function(reqId,certFileOrUrl,adminNote=""){
+  if(!window.U||window.U.role!=="admin")throw new Error("Admin requis");
+  const certUrl=typeof certFileOrUrl==="string"&&/^https?:\/\//i.test(certFileOrUrl)
+    ?certFileOrUrl
+    :await window.BTA_UPLOAD_CERT(certFileOrUrl,`cert_${reqId}.jpg`);
+  const upd=await api(`/rest/v1/cert_requests?id=eq.${reqId}`,{
+    method:"PATCH",
+    headers:{Prefer:"return=representation"},
+    body:JSON.stringify({
+      status:"ready",
+      cert_url:certUrl,
+      ready_at:new Date().toISOString(),
+      admin_note:adminNote
+    })
+  });
+  return Array.isArray(upd)?upd[0]:upd;
+};
 })();

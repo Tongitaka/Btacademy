@@ -1,3 +1,91 @@
+v44 - Dingana 3 & 4 : Certificat Bureautique (24h + R2 + MP + FCM) & Téléchargement médias
+- supabase/cert_requests.sql : table cert_requests + triggers notifications FCM (cert_req, cert_ready) + messages privés automatiques (forum_dm)
+- supabase/functions/push-notify/index.ts : prise en charge push FCM pour demande certificat et certificat prêt
+- www/cloud.js : BTA_UPLOAD_CERT, BTA_REQUEST_CERT, BTA_LIST_CERTS, BTA_APPROVE_CERT (Cloudflare R2)
+- www/forum.js : FRM.dl() + boutons de téléchargement directs sur toutes les images, vidéos, audios/vocaux et fichiers (Forum & MP)
+- www/index.html : badges Skip / Verrou / Admin sur la liste des cours, suivi demande certificat 24h & téléchargement R2, gestion admin des certificats (structure existante préservée)
+
+v43 - Dingana 1 : Filaharana modules + verrouillage + Maintenance PC
+- Ordre d'affichage : Windows & Android → Word → Excel → PowerPoint → Internet → Réseau → Cyber → Programmation → Électronique → Maintenance PC
+- Windows & Android : accessible en premier, bouton Skip possible
+- Bureautique (Word/Excel/PPT) : toujours accessible
+- Modules suivants : verrouillés jusqu'à fin de la Bureautique (visible mais 🔒)
+- Maintenance PC (ex PC Assembly) : nécessite 1 confirmation admin
+- Demande d'accès Maintenance PC + validation admin dans le panneau Admin
+- canAccessCourse / courseLockReason / advScr mis à jour
+
+v42 - Admin liste masquable + retour téléphone
+- Liste étudiants admin : masquée par défaut, bouton Afficher/Masquer
+- Sections Miandry / Nekena / Nolavina repliables indépendamment
+- Filtres avec compteurs
+- goBack() + setupBackButton() renforcés (Capacitor App, history, Escape)
+- package.json : ajout @capacitor/app pour le bouton retour Android
+
+v41 - Correctif critique splash / SyntaxError
+- Réécriture du simulateur Code (plus de template strings imbriqués)
+- Fermeture correcte de l'objet SIMS
+- Suppression d'un ]; orphelin avant const OS
+- Vérification syntaxe Node : tous les scripts OK
+
+v40 - Modules finaux 42 leçons + simulateurs enrichis
+- Électronique, PC Assembly, Windows & Android : 12 → 42 leçons chacun
+- Tous les 10 cours ≥ 42 leçons (Word 44, PPT 45, reste 42)
+- Simulateurs enrichis :
+  · PC : checklist interactive de montage (12 étapes)
+  · Windows : atelier raccourcis clavier (SIMS.win)
+  · Phishing : 4 → 12 scénarios
+  · Mots de passe : analyseur de force (pwCheck)
+- OS mapping Windows → win ; structure globale conservée
+
+v39 - Programmation enrichie (42 leçons)
+- Programmation : 16 → 42 leçons (Python, HTML5, CSS3 Flex/Grid, JS DOM/événements/localStorage/fetch, projets, déploiement)
+- Quiz Programmation : 22 → 28 questions
+- C count Programmation = 42
+- Internet, Réseau, Cyber, Office conservés ; correctifs JS maintenus
+
+v38 - Cybersécurité enrichie (42 leçons) + correctifs splash
+- Cybersécurité : 12 → 42 leçons (CIA, malwares, phishing, 2FA, sauvegardes 3-2-1, HTTPS, VPN, réponse à incident, audit, projets)
+- Quiz Cyber : 24 → 28 questions
+- Correctifs JS : suppression marqueurs EOF/PYEOF, quiz PPT fusionné, double let, WM regex, ]; en trop
+- Internet 42 + Réseau 42 + Office conservés
+
+v37 - Réseau enrichi (42 leçons)
+- Réseau : 12 → 42 leçons détaillées (IP, DHCP, DNS, Wi-Fi, équipements, sécurité, dépannage, projets, OSI/TCP-UDP)
+- Quiz Réseau enrichi (22 → 28 questions)
+- Simulateur net1 conservé
+- Internet 42 + Word/Excel/PPT inchangés
+- Structure globale, thèmes et forum conservés
+
+v36 - Internet / Web enrichi (42 leçons)
+- Internet / Web : 12 → 42 leçons détaillées (principes, navigateurs, recherche, cloud, email pro, sécurité web, HTML/CSS de base, portfolio, SEO, accessibilité)
+- Quiz Internet enrichi (22 → 30 questions)
+- Simulateur net1 conservé et compatible
+- Structure, thèmes, forum, Word/Excel/PPT et autres modules conservés
+- Contenu en français, UI bilingue MG/FR
+
+v35 - PowerPoint enrichi (45 leçons)
+- PowerPoint : 42 → 45 leçons (Microsoft PowerPoint 2019)
+- Nouvelles leçons : Hyperliens & boutons d'action, Export & intégration Word/Excel, Modèles en ligne / .potx
+- Quiz PowerPoint enrichi (20 → ~30 questions)
+- Simulateur PPT conservé et compatible (ribbon, thèmes, transitions, diaporama, missions)
+- Cours Word (44) et Excel (42) inchangés
+
+v34 - PowerPoint 2019 complet (étape 3/10)
+- Cours PowerPoint passé de 12 à 42 leçons (interface, thèmes, masque, transitions, animations, design, mode Présentateur, 3 projets, quiz).
+- Simulateur PowerPoint 2019-like : Ruban multi-onglets (couleur orange PPT), miniatures, thèmes, transitions, mode Diaporama plein écran, missions d'atelier enrichies.
+- Word 44 + Excel 42 conservés. Structure globale intacte.
+
+v33 - Excel 2019 complet (étape 2/10)
+- Cours Excel passé de 12 à 42 leçons détaillées (interface, formats, formules, SI, RECHERCHEV, TCD, graphiques, projets, quiz).
+- Simulateur Excel 2019-like : Ruban vert, barre de formule fx, grille A–F × 10 lignes, en-têtes de colonnes/lignes style Excel.
+- Moteur de formules enrichi (SOMME, MOYENNE, MAX, MIN, NB, SI, opérateurs).
+- 10 exercices guidés + classeur libre. Word 44 leçons et autres modules conservés.
+
+v32 - Word 2019 complet (étape 1/10)
+- Cours Word passé de 12 à 44 leçons détaillées (interface, mise en forme, styles, tableaux, images, TDM, publipostage, projets, quiz final).
+- Simulateur Word amélioré : Ruban multi-onglets façon Word 2019 (Accueil, Insertion, Mise en page, Références, Révision).
+- Missions d'atelier enrichies. Structure, thèmes, forum et autres sims conservés.
+
 v20 - Accueil (étape 1)
 - Après le splash : 3 slides plates (Apprenez pas à pas / Simulateurs / Certificat), glisser ou flèche avec anneau de progression, "Passer", points de pagination, fond pastel qui change.
 - Écran de choix : Se connecter / Créer un compte (+ revoir l'introduction, langue). Affiché aussi après déconnexion ; les slides ne s'affichent qu'au premier lancement.
@@ -29,3 +117,19 @@ v24 - Notifications (étape 1 et 2)
 - supabase/notifs_plus.sql, Edge Function push-notify (FCM + Web Push).
 
 v25 - Icône de l'APK = logo Brieville (adaptive icon), icône de notification blanche (emblème).
+
+v26 - Notifications : priorité max, son et vibration par défaut, visibilité publique (barre d'état, écran verrouillé) ; bip + vibration quand l'app est ouverte.
+
+v27 - Design flat moderne (étape 1/4) : accueil (recherche, carte Continuer avec anneau, stats, accès rapides, cours en cartes colorées), barre de navigation flottante arrondie avec icônes SVG, en-tête arrondi. Splash, slides, connexion et inscription inchangés.
+
+v28 - Forum flat moderne (étape 2/4)
+- Publications, commentaires et messages privés : photo, CAMÉRA directe, vidéo, vocal (micro), audio (fichier), fichier (PDF, Word, Excel, PowerPoint, TXT, CSV, ZIP).
+- Tous les fichiers sont stockés sur CLOUDFLARE R2 (Worker) ; Supabase ne garde que le lien.
+- Feuille "Joindre" (bottom sheet), aperçu avant envoi, zoom des photos, bulles de discussion.
+- À faire : (1) coller cloudflare/worker.js dans le Worker bta-media et Déployer ; (2) exécuter supabase/forum_media.sql ; (3) nouveau build APK (permissions caméra/micro ajoutées).
+
+v31 - Fusion (base : v28_1 + thèmes)
+- Base conservée : accueil h7, forum média (feuille Joindre, caméra, vidéo, vocal, fichiers sur Cloudflare), notifications, APK.
+- Thèmes : 12 couleurs unies nommées (Bleu marine, Bleu royal, Indigo, Violet, Fuchsia, Grenat, Orange, Marron cacao, Vert palme, Émeraude, Turquoise, Ardoise), appliquées partout (barre de navigation, carte héros, liens, bulles, boutons) ; mémorisées sur l'appareil.
+- Apparence : Clair (blanc doux) / Sombre / Auto dans Profil ; nom de la couleur en MG ou FR.
+- Forum : #cours (ex. #Word → ouvre le cours) avec suggestions, @nom avec les admins en premier, liens http(s) cliquables.
