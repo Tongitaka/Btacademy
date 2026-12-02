@@ -42,9 +42,34 @@ jobs:
               open(p,"w").write(s)
           PY
       - run: npx cap sync android
-      - name: Build
+      - name: Version (versionCode = numéro du build)
+        run: |
+          G=android/app/build.gradle
+          sed -i "s/versionCode [0-9]*/versionCode ${{ github.run_number }}/; s/versionName \"[^\"]*\"/versionName \"1.0.${{ github.run_number }}\"/" $G
+          grep -n "versionCode\|versionName" $G
+      - name: Build debug
         run: cd android && chmod +x gradlew && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: BrievilleTechAcademy-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Build release signé (si KEYSTORE_B64 est défini)
+        env:
+          KS: ${{ secrets.KEYSTORE_B64 }}
+          KSP: ${{ secrets.KEYSTORE_PASSWORD }}
+          KA: ${{ secrets.KEY_ALIAS }}
+          KP: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -z "$KS" ]; then echo "KEYSTORE_B64 absent : release ignoré (debug seulement)"; exit 0; fi
+          cd android && ./gradlew assembleRelease
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          U=app/build/outputs/apk/release/app-release-unsigned.apk
+          printf '%s' "$KS" | base64 -d > ../release.jks
+          $BT/zipalign -p -f 4 $U ../aligned.apk
+          $BT/apksigner sign --ks ../release.jks --ks-key-alias "$KA" --ks-pass pass:"$KSP" --key-pass pass:"${KP:-$KSP}" --out ../BTA-release.apk ../aligned.apk
+          $BT/apksigner verify --print-certs ../BTA-release.apk | head -3
+      - uses: actions/upload-artifact@v4
+        if: hashFiles('BTA-release.apk') != ''
+        with:
+          name: BrievilleTechAcademy-RELEASE-apk
+          path: BTA-release.apk

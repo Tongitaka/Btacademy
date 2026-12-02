@@ -101,6 +101,9 @@ input[type=text],input[type=password],input[type=date],input[type=email],select{
 .bn-s{flex:0 0 100%;scroll-snap-align:center;aspect-ratio:16/7;min-height:130px;border-radius:var(--r)}.bn-d{display:flex;flex-direction:column;justify-content:flex-end;padding:16px 18px;color:#fff;gap:4px}.bn-d b{font-size:18px}.bn-d small{font-size:12.5px;opacity:.92}
 .bn-p{position:absolute;left:0;right:0;bottom:8px;display:flex;justify-content:center;gap:6px;pointer-events:none}.bn-p i{pointer-events:auto;width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.55)}.bn-p i.on{background:var(--card);width:20px;border-radius:6px}
 @media(min-width:900px){.bn{grid-column:1/-1}}
+.cpr{text-align:center;font-size:11px;color:var(--mut);padding:18px 12px 110px;line-height:1.6}.cpr.au2{position:fixed;left:0;right:0;bottom:8px;padding:0 12px}.cpr a{color:inherit;text-decoration:underline;cursor:pointer}
+#wel .cpr{position:absolute;left:0;right:0;bottom:10px;padding:0 12px;color:var(--mut)}
+#privm{position:fixed;inset:0;z-index:99998;background:rgba(0,0,0,.55);overflow:auto;padding:14px}#privm>div{max-width:640px;margin:0 auto;background:var(--card);color:var(--tx);border-radius:20px;padding:18px;font-size:13.5px;line-height:1.55}#privm h3{margin:0 0 8px}#privm b{display:block;margin-top:10px}
 </style><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><style id="resp">
 /* ===== RESPONSIVE v23 : téléphone, tablette, PC, paysage ===== */
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -1803,5 +1806,18 @@ async function adminSendCert(reqId,inputEl){
     render();
   }catch(e){alert("Erreur upload R2 : "+(e.message||e))}
 }
+
+/* v53 : copyright + confidentialité */
+function cpr(){const m=F(L),t='© BTA by Tongitakavolasoa Bernard 2026'+` · <a onclick="privOpen()">${m?"Fiainana manokana":"Confidentialité"}</a>`;
+ const v=document.getElementById("v");if(v&&!v.querySelector(".cpr")){const d=document.createElement("div");d.className="cpr"+(v.querySelector(".au")?" au2":"");d.innerHTML=t;v.appendChild(d)}
+ const w=document.getElementById("wel");if(w&&w.dataset.s=="choice"&&!w.querySelector(".cpr")){const d=document.createElement("div");d.className="cpr";d.textContent='© BTA by Tongitakavolasoa Bernard 2026';w.appendChild(d)}}
+function privOpen(){const m=F(L);const d=document.createElement("div");d.id="privm";d.onclick=e=>{if(e.target===d)d.remove()};
+ d.innerHTML=`<div><h3>${m?"Fiainana manokana":"Politique de confidentialité"}</h3>`+(m?
+ `<b>Angona angonina</b>Anarana, laharana telefaonina/email, tanàna, haavon'ny fianarana, fandrosoana, ary ny hafatra/sary/feo apetraka ao amin'ny forum.<b>Fampiasana</b>Hanamarinana ny kaontinao, hitazonana ny fandrosoanao sy hanomezana ny fahazoana mianatra. Tsy amidy na zaraina amin'ny hafa.<b>Fitahirizana</b>Ao amin'ny Supabase (angona) sy Cloudflare R2 (sary, feo, rakitra). Voaaro amin'ny fidirana mifandraika amin'ny kaonty.<b>Fahazoan-dalana</b>Micro sy caméra: ho an'ny vocal/sary/video ao amin'ny forum ihany. Notifications: hampandre anao.<b>Zonao</b>Afaka angatahina ny famafana ny kaontinao. Mifandraisa amin'ny admin ao amin'ny app.<b>Mpamorona</b>© BTA by Tongitakavolasoa Bernard 2026.`:
+ `<b>Données collectées</b>Nom, numéro/email, ville, niveau, progression, ainsi que messages/photos/audios publiés dans le forum.<b>Utilisation</b>Valider votre compte, suivre votre progression et donner accès aux cours. Aucune vente ni partage à des tiers.<b>Stockage</b>Supabase (données) et Cloudflare R2 (images, audios, fichiers), accès protégé par compte.<b>Autorisations</b>Micro et caméra : uniquement pour vocaux/photos/vidéos du forum. Notifications : pour vous prévenir.<b>Vos droits</b>Vous pouvez demander la suppression de votre compte en contactant l'administrateur dans l'application.<b>Éditeur</b>© BTA by Tongitakavolasoa Bernard 2026.`)
+ +`<div class="pill" style="margin-top:14px" onclick="document.getElementById('privm').remove()"><span>${m?"Hikatona":"Fermer"}</span><span>✕</span></div></div>`;document.body.appendChild(d)}
+{const _r=render;render=function(){const x=_r.apply(this,arguments);try{cpr()}catch(e){}return x}}
+{const _a=auth;auth=function(){const x=_a.apply(this,arguments);try{cpr()}catch(e){}return x}}
+{const _w=welcome;welcome=function(){const x=_w.apply(this,arguments);try{cpr()}catch(e){}return x}}
 C.forEach((c,i)=>{if(RICH[i])c[3]=RICH[i].length});const hs=()=>{const s=$("#splash");if(s){s.style.opacity=0;setTimeout(()=>s.remove(),500)}};setTimeout(hs,1400);$("#splash").onclick=hs;try{load();setupBackButton();render()}catch(e){$("#v").textContent="Erreur : "+e.message}
 </script><script>if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(function(){})</script><script src="certgen_tpl.js"></script><script src="certgen.js"></script><script src="config.js"></script><script src="cloud.js"></script></body></html>
