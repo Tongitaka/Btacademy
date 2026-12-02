@@ -1,3 +1,5 @@
+v51 - Mode clair : fond gris doux façon macOS (#e9eaee) et cartes blanc cassé (#f7f7f9) au lieu du blanc pur.
+v50 - Certificat automatique : l'admin clique « Générer » (nom, module, détails, date, référence BTA-<id>-<année>) -> image créée d'après le specimen, envoyée sur R2 (+ upload manuel conservé). Admin : numéro + nom MVola par étudiant (💳✎). Notifications push pour les demandes de validation (Maintenance PC, module avancé, nouvelle soumission). SQL : supabase/validation_mvola.sql. Voir GUIDE_NOTIFS.txt.
 v47 - Simulateurs retirés du menu (accès uniquement via les leçons, bouton retour → leçon) ; carrousel d'accueil (3 slides) avec images ajoutées par l'admin, stockées sur Cloudflare R2 (Admin → Bannières).
 v46 - Version Windows (.exe) : dossier electron/ + .github/workflows/exe.yml (Actions → "Build EXE (Windows)" → Artifacts : installateur + portable).
 - Contrôle complet : 10 cours (≥42 leçons chacun), quiz valides, simulateurs OK, 0 erreur JS.
@@ -147,3 +149,8 @@ v48 - Forum : correction "Tsy tafiditra / supabase_forum.sql" + suppression des 
 - supabase/forum_delete.sql : supprimer un MP (le sien) ou toute une conversation (chez soi), supprimer une notification ou vider toutes les notifications.
 - forum.js : boutons corbeille (message, conversation, notification) + bouton "Vider les notifications" ; messages d'erreur précis (colonnes manquantes / droits / table absente / fonction absente).
 - Ordre SQL : supabase_forum.sql > forum_media.sql > forum_delete.sql > notifs_plus.sql
+
+v49 - MP, sary profil, loko bars
+- MP : la zone de saisie est collée en bas de l'écran (vraie discussion, messages alignés en bas, en-tête de l'app masqué pendant la conversation).
+- Photo de profil : envoyée directement sur Cloudflare R2 (plus de base64 dans Supabase, plus de repli silencieux) ; l'ancienne photo est supprimée de R2 ; les anciennes photos base64 sont migrées automatiquement à la connexion.
+- Barre d'état et barre de navigation du téléphone = couleur de l'application (change avec le thème). APK : plugins @capacitor/status-bar et @capgo/capacitor-navigation-bar (npm install + npx cap sync android + nouveau build).

@@ -11,3 +11,5 @@ Nouveau dans l'app :
 - MP : "Supprimer" sous chacun de vos messages ; corbeille en haut d'une conversation = la supprimer chez vous.
 - Notifications : corbeille sur chaque ligne + "Vider les notifications".
 - Si l'erreur persiste, le message dit maintenant la cause : colonnes manquantes (forum_media.sql), droits (supabase_forum.sql / forum_delete.sql) ou table absente.
+
+v49 : APK -> il faut "npm install" puis "npx cap sync android" avant le build (nouveaux plugins StatusBar / NavigationBar pour la couleur des barres).

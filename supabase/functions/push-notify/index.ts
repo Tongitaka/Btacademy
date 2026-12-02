@@ -16,6 +16,7 @@ const txt = (n: any) => {
     case "ok": return "✅ Nekena ny kaontinao. Afaka mianatra ianao izao !";
     case "no": return `⚠ Tsy nekena ny kaontinao${sn ? " : " + sn : ""}`;
     case "ann": return `📣 Fanambarana vaovao : ${sn}`;
+    case "req": return `🔔 Fangatahana fanamarinana : ${by}${sn ? " · " + sn : ""}`;
     case "cert_req": return `🎓 Demande certificat (${by}) : ${sn}`;
     case "cert_ready": return `📜 Vonona ny certificat-nao : ${sn}`;
     default: return sn;

@@ -1,0 +1,12 @@
+NOTIFICATIONS TÉLÉPHONE (barre du haut + son) — liste de contrôle
+Déclencheurs (tous écrivent dans la table "notifs") : MP, réponse/commentaire forum, @mention, annonce admin,
+nouvel élève (reg), compte approuvé/refusé (ok/no), demande certificat / certificat prêt, et (v50) demande de validation
+(Maintenance PC, module avancé, nouvelle soumission) -> kind "req" vers les admins.
+Chaîne : notifs (INSERT) -> Database Webhook -> Edge Function push-notify -> FCM -> APK Android.
+À faire UNE fois :
+ 1. SQL Editor : push.sql, supabase_forum.sql, forum_media.sql, notifs_plus.sql, cert_requests.sql, validation_mvola.sql (v50)
+ 2. Edge Functions > push-notify : coller supabase/functions/push-notify/index.ts (Verify JWT = OFF) puis Deploy (à refaire en v50 : nouveau kind "req")
+ 3. Secrets : FCM_SERVICE_ACCOUNT (JSON Firebase), VAPID_*, PUSH_SECRET
+ 4. Database Webhooks : table notifs, Insert + Update, en-tête x-push-secret = PUSH_SECRET
+ 5. GitHub secret GOOGLE_SERVICES_JSON puis Build APK ; dans l'app : se connecter, accepter la permission notifications
+Limite : un téléphone sans services Google (Huawei récent) ne reçoit pas FCM.
