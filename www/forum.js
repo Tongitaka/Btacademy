@@ -280,3 +280,8 @@ st.unsub=function(){try{if(!pushOK())return;if(NP()){if(st.ftok)window.BTA_API("
 if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.nf){const go_=()=>st.open(e.data.nf);st.refresh(true).then(go_)}});
 try{const q=new URLSearchParams(location.search).get("nf");if(q){st.pendingNf=q;history.replaceState(null,"",location.pathname)}}catch(e){}
 })();
+
+/* v52 : demande d'autorisation micro + caméra au premier lancement de l'APK */
+;(function(){const nat=()=>{try{return window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()}catch(e){return false}};
+async function ask(){try{if(!nat()||!window.U||!U.id||localStorage.getItem("bta_perm3"))return;localStorage.setItem("bta_perm3","1");const g=o=>navigator.mediaDevices.getUserMedia(o);let s;try{s=await g({audio:true,video:true})}catch(e){try{s=await g({audio:true})}catch(e2){try{s=await g({video:true})}catch(e3){}}}if(s)s.getTracks().forEach(t=>t.stop())}catch(e){}}
+setInterval(ask,2500)})();

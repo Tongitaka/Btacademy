@@ -24,7 +24,10 @@ jobs:
       - name: Permission notifications (Android 13+)
         run: |
           M=android/app/src/main/AndroidManifest.xml
-          grep -q POST_NOTIFICATIONS $M || sed -i 's#<application#<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <application#' $M
+          for P in POST_NOTIFICATIONS CAMERA RECORD_AUDIO MODIFY_AUDIO_SETTINGS; do
+            grep -q "android.permission.$P" $M || sed -i "s#<application#<uses-permission android:name=\"android.permission.$P\" />\n    <application#" $M
+          done
+          grep -q "hardware.camera" $M || sed -i 's#<application#<uses-feature android:name="android.hardware.camera" android:required="false" />\n    <application#' $M
       - name: Icônes (logo Brieville) + icône de notification
         run: |
           npx capacitor-assets generate --android --iconBackgroundColor '#ffffff' --iconBackgroundColorDark '#ffffff'

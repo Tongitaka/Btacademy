@@ -1,3 +1,4 @@
+v52 - APK : demande d'autorisation micro + caméra au premier lancement ; apk.yml (permissions CAMERA/RECORD_AUDIO/MODIFY_AUDIO_SETTINGS/POST_NOTIFICATIONS dans le manifeste) fourni dans .github/workflows/apk.yml.
 v51 - Mode clair : fond gris doux façon macOS (#e9eaee) et cartes blanc cassé (#f7f7f9) au lieu du blanc pur.
 v50 - Certificat automatique : l'admin clique « Générer » (nom, module, détails, date, référence BTA-<id>-<année>) -> image créée d'après le specimen, envoyée sur R2 (+ upload manuel conservé). Admin : numéro + nom MVola par étudiant (💳✎). Notifications push pour les demandes de validation (Maintenance PC, module avancé, nouvelle soumission). SQL : supabase/validation_mvola.sql. Voir GUIDE_NOTIFS.txt.
 v47 - Simulateurs retirés du menu (accès uniquement via les leçons, bouton retour → leçon) ; carrousel d'accueil (3 slides) avec images ajoutées par l'admin, stockées sur Cloudflare R2 (Admin → Bannières).
