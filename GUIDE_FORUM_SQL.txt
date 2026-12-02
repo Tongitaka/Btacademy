@@ -1,0 +1,13 @@
+FORUM : ERREUR "Tsy tafiditra ... supabase_forum.sql" + SUPPRIMER MP / NOTIFICATIONS
+
+Dans Supabase > SQL Editor, exécuter UN PAR UN, dans CET ordre (chacun peut être relancé sans risque) :
+1) supabase/supabase_forum.sql   (base du forum : tables, droits, triggers)
+2) supabase/forum_media.sql      (photo, vidéo, vocal, audio, fichier)
+3) supabase/forum_delete.sql     (supprimer MP / notifications)
+4) supabase/notifs_plus.sql      (nouvel élève, compte approuvé / refusé)
+Puis : git push et nouveau build APK (www/ a changé).
+
+Nouveau dans l'app :
+- MP : "Supprimer" sous chacun de vos messages ; corbeille en haut d'une conversation = la supprimer chez vous.
+- Notifications : corbeille sur chaque ligne + "Vider les notifications".
+- Si l'erreur persiste, le message dit maintenant la cause : colonnes manquantes (forum_media.sql), droits (supabase_forum.sql / forum_delete.sql) ou table absente.

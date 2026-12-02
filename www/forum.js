@@ -33,6 +33,10 @@ const LB={
  async delReply(pid,id){const d=lget(),p=d.posts.find(x=>x.id==pid);if(p)p.rp=p.rp.filter(r=>r.id!=id);lset(d)},
  async sendDm(to,txt,m){m=m||{};txt=txt||lbl(null,m);const d=lget(),u=me();d.dm.push({id:d.seq++,from:u.id,to,txt,img:m.img||null,aud:m.aud||null,vid:m.vid||null,fil:m.fil||null,filn:m.filn||null,ts:Date.now(),read:false});
   const n=d.nf.find(x=>x.uid==to&&x.kind=="dm"&&x.peer==u.id&&!x.read);if(n){n.sn=snip(txt);n.ts=Date.now();n.byn=u.n}else LB.addNf(d,{uid:to,kind:"dm",by:u.id,byn:u.n,peer:u.id,sn:snip(txt)});lset(d)},
+ async delDm(id){const d=lget();d.dm=d.dm.filter(m=>m.id!=id);lset(d)},
+ async clearDm(peer){const d=lget();d.dm=d.dm.filter(m=>!((m.from==st.uid&&m.to==peer)||(m.to==st.uid&&m.from==peer)));d.nf=d.nf.filter(n=>!(n.uid==st.uid&&n.kind=="dm"&&n.peer==peer));lset(d)},
+ async delNf(id){const d=lget();d.nf=d.nf.filter(n=>!(n.uid==st.uid&&n.id==id));lset(d)},
+ async clearNf(){const d=lget();d.nf=d.nf.filter(n=>n.uid!=st.uid);lset(d)},
  async markNf(ids){const d=lget();d.nf.forEach(n=>{if(n.uid==st.uid&&ids.includes(n.id))n.read=true});lset(d)},
  async markAll(){const d=lget();d.nf.forEach(n=>{if(n.uid==st.uid)n.read=true});lset(d)},
  async markDm(peer){const d=lget();d.dm.forEach(m=>{if(m.to==st.uid&&m.from==peer)m.read=true});d.nf.forEach(n=>{if(n.uid==st.uid&&n.kind=="dm"&&n.peer==peer)n.read=true});lset(d)}
@@ -47,7 +51,7 @@ const CB={
    A("/rest/v1/notifs?select=*&order=created_at.desc&limit=80")]);
   let dir=st.dir;if(!dir.length||Date.now()-st.dirT>300000){try{dir=await A("/rest/v1/rpc/forum_directory",{method:"POST",body:"{}"});st.dirT=Date.now()}catch(e){}}
   return {posts:(p||[]).map(x=>({id:x.id,uid:x.uid,n:x.n,adm:x.adm,txt:x.txt,img:x.img,aud:x.aud,vid:x.vid,fil:x.fil,filn:x.filn,ts:Date.parse(x.created_at),rp:(x.forum_replies||[]).map(r=>({id:r.id,uid:r.uid,n:r.n,adm:r.adm,txt:r.txt,img:r.img,aud:r.aud,vid:r.vid,fil:r.fil,filn:r.filn,ts:Date.parse(r.created_at)}))})),
-   dm:(dm||[]).map(m=>({id:m.id,from:m.from_uid,to:m.to_uid,txt:m.txt,img:m.img,aud:m.aud,vid:m.vid,fil:m.fil,filn:m.filn,read:m.read,ts:Date.parse(m.created_at)})),
+   dm:(dm||[]).filter(m=>!(m.del_by||[]).includes(id)).map(m=>({id:m.id,from:m.from_uid,to:m.to_uid,txt:m.txt,img:m.img,aud:m.aud,vid:m.vid,fil:m.fil,filn:m.filn,read:m.read,ts:Date.parse(m.created_at)})),
    nf:(nf||[]).map(n=>({id:n.id,kind:n.kind,by:n.by_uid,byn:n.by_name,pid:n.post_id,peer:n.peer,sn:n.snippet,read:n.read,ts:Date.parse(n.created_at)})),
    dir:(dir||[]).map(d=>({id:d.id,n:d.n,adm:d.adm,photo:d.photo}))}},
  post(path,body){return window.BTA_API(path,{method:"POST",headers:{Prefer:"return=minimal"},body:JSON.stringify(body)})},
@@ -58,7 +62,11 @@ const CB={
  sendDm(to,txt,m){return CB.post("/rest/v1/forum_dm",Object.assign({from_uid:me().id,to_uid:to,txt},m||{}))},
  markNf(ids){return window.BTA_API("/rest/v1/notifs?id=in.("+ids.map(Number).join(",")+")",{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({read:true})})},
  markAll(){return window.BTA_API("/rest/v1/notifs?read=eq.false",{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({read:true})})},
- markDm(peer){return window.BTA_API("/rest/v1/rpc/forum_dm_read",{method:"POST",body:JSON.stringify({peer})})}
+ markDm(peer){return window.BTA_API("/rest/v1/rpc/forum_dm_read",{method:"POST",body:JSON.stringify({peer})})},
+ delDm(id){return window.BTA_API("/rest/v1/forum_dm?id=eq."+encodeURIComponent(id),{method:"DELETE"})},
+ clearDm(peer){return window.BTA_API("/rest/v1/rpc/forum_dm_clear",{method:"POST",body:JSON.stringify({peer})})},
+ delNf(id){return window.BTA_API("/rest/v1/notifs?id=eq."+encodeURIComponent(id),{method:"DELETE"})},
+ clearNf(){return window.BTA_API("/rest/v1/notifs?uid=eq."+encodeURIComponent(st.uid),{method:"DELETE"})}
 };
 const B=()=>cloud()?CB:LB;
 
@@ -114,7 +122,13 @@ function suggest(el){let box=document.getElementById("mnb");const pos=el.selecti
 document.addEventListener("input",e=>{const el=e.target;if(!el||!el.dataset)return;if(el.dataset.dr!==undefined||el.dataset.mn!==undefined){if(el.id)st.draft[el.id]=el.value;if(el.dataset.mn!==undefined)suggest(el)}});
 
 /* ====================== actions ====================== */
-async function act(fn){try{await fn();st.err="";await st.refresh(true)}catch(e){const m=String(e.message||e);toast(/relation|forum_|404|schema|not find/i.test(m)?T2("Tsy tafiditra : tsy mbola nampandeha ve ny supabase_forum.sql ?","Échec : le script supabase_forum.sql est-il exécuté ?"):T2("Tsy tafiditra : ","Échec : ")+m)}}
+function errMsg(m){
+ if(/column|PGRST204/i.test(m))return T2("Tsy tafiditra : tsy mbola nampandeha ny forum_media.sql (colonnes mbola tsy misy).","Échec : exécutez supabase/forum_media.sql (colonnes manquantes).");
+ if(/row-level security|42501|permission denied|not allowed|403/i.test(m))return T2("Tsy navela : tsy mbola nampandeha ny supabase_forum.sql / forum_delete.sql (fahazoan-dalana).","Refusé : exécutez supabase_forum.sql puis forum_delete.sql (droits manquants).");
+ if(/PGRST202|function .* does not exist|forum_dm_clear|forum_dm_read|forum_directory/i.test(m))return T2("Tsy tafiditra : tsy mbola nampandeha ny forum_delete.sql.","Échec : exécutez supabase/forum_delete.sql (fonction manquante).");
+ if(/relation|PGRST205|schema cache|404|does not exist/i.test(m))return T2("Tsy tafiditra : tsy mbola nampandeha ve ny supabase_forum.sql ?","Échec : le script supabase_forum.sql est-il exécuté ?");
+ return T2("Tsy tafiditra : ","Échec : ")+m}
+async function act(fn){try{await fn();st.err="";await st.refresh(true)}catch(e){toast(errMsg(String(e.message||e)))}}
 const fmtT=n=>Math.floor(n/60)+":"+String(n%60).padStart(2,"0");
 const MT={pdf:"application/pdf",doc:"application/msword",docx:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",xls:"application/vnd.ms-excel",xlsx:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",ppt:"application/vnd.ms-powerpoint",pptx:"application/vnd.openxmlformats-officedocument.presentationml.presentation",txt:"text/plain",csv:"text/csv",zip:"application/zip",mp3:"audio/mpeg",m4a:"audio/mp4",wav:"audio/wav",ogg:"audio/ogg",aac:"audio/aac",webm:"audio/webm",mp4:"video/mp4",mov:"video/quicktime","3gp":"video/3gpp"};
 const LIM={img:5,aud:10,vid:100,fil:20};
@@ -160,6 +174,10 @@ st.send=function(){const el=document.getElementById("dmi"),txt=el?el.value.trim(
 st.bell=function(){go("notif")};
 st.open=function(id){const n=st.nf.find(x=>x.id==id);if(!n)return;if(!n.read){n.read=true;B().markNf([n.id]).catch(()=>{})}
  if(n.kind=="dm")return st.openDm(n.peer);if(n.pid){tab="forum";st.sub="pub";st.peer=null;st.hl=n.pid;view=null;simv=null;render();return}tab=(n.kind=="reg"&&me().role=="admin")?"adm":"home";view=null;render()};
+st.delM=function(id){if(confirm(T2("Fafana ve ity hafatra ity ?","Supprimer ce message ?")))act(()=>B().delDm(id))};
+st.clearDm=function(){const w=st.peer;if(w&&confirm(T2("Fafana ve ny resaka rehetra amin'ity olona ity ? (tsy ho hita aminao fa mbola hitany)","Supprimer toute la conversation ? (supprimée chez vous seulement)")))act(async()=>{await B().clearDm(w);st.peer=null;st.sub="msg"})};
+st.delN=function(id){st.nf=st.nf.filter(n=>n.id!=id);render();act(()=>B().delNf(id))};
+st.clearN=function(){if(st.nf.length&&confirm(T2("Fafana ve ny notification rehetra ?","Vider toutes les notifications ?"))){st.nf=[];render();act(()=>B().clearNf())}};
 st.readAll=function(){st.nf.forEach(n=>n.read=true);B().markAll().catch(()=>{});render()};
 st.perm=function(){try{Notification.requestPermission().then(()=>render())}catch(e){}};
 
@@ -216,15 +234,15 @@ st.search=function(v){st.q=v;const l=document.getElementById("dl");if(l)l.innerH
 function dmHTML(){
  if(st.sub=="new")return `<div class="f7-bar"><button type="button" class="f7-ib" onclick="FRM.sub_('msg')" aria-label="retour">${ic("back")}</button><b>${T2("Hafatra vaovao","Nouveau message")}</b></div><input type="text" class="f7-s" placeholder="${T2("Tadiavo ny anarana…","Rechercher un nom…")}" value="${H(st.q)}" oninput="FRM.search(this.value)" aria-label="recherche"><div id="dl">${dirList()}</div>`;
  if(st.peer){const w=st.peer,a=st.dm.filter(x=>(x.from==w&&x.to==st.uid)||(x.to==w&&x.from==st.uid)).sort((x,y)=>x.ts-y.ts),d=st.dir.find(x=>x.id==w);
-  return `${upBanner()}<div class="f7-bar"><button type="button" class="f7-ib" onclick="FRM.sub_('msg')" aria-label="retour">${ic("back")}</button>${av(nameOf(w),w,40)}<div><b>${H(nameOf(w))}${adm(d&&d.adm)}</b><small>${T2("Hafatra manokana","Message privé")}</small></div></div>
-  <div id="dmb" class="f7-msgs">${a.map(x=>{const m=x.from==st.uid;return `<div class="f7-m ${m?"me":"ot"}">${bodyTxt(x)?`<div>${bodyTxt(x)}</div>`:""}${MED(x)}<small>${ft(x.ts)}</small></div>`}).join("")||`<p class="f7-note">${T2("Manomboha ny resaka.","Commencez la conversation.")}</p>`}</div>
+  return `${upBanner()}<div class="f7-bar"><button type="button" class="f7-ib" onclick="FRM.sub_('msg')" aria-label="retour">${ic("back")}</button>${av(nameOf(w),w,40)}<div><b>${H(nameOf(w))}${adm(d&&d.adm)}</b><small>${T2("Hafatra manokana","Message privé")}</small></div><span style="flex:1"></span><button type="button" class="f7-ib sm" onclick="FRM.clearDm()" aria-label="supprimer la conversation">${ic("trash",18)}</button></div>
+  <div id="dmb" class="f7-msgs">${a.map(x=>{const m=x.from==st.uid;return `<div class="f7-m ${m?"me":"ot"}">${bodyTxt(x)?`<div>${bodyTxt(x)}</div>`:""}${MED(x)}<small>${ft(x.ts)}${m?` · <a onclick="FRM.delM('${x.id}')">${T2("Fafana","Supprimer")}</a>`:""}</small></div>`}).join("")||`<p class="f7-note">${T2("Manomboha ny resaka.","Commencez la conversation.")}</p>`}</div>
   ${recOn("dm")?recBar("dm"):`<div class="f7-dmc"><textarea id="dmi" data-dr rows="1" placeholder="${T2("Soraty eto…","Votre message…")}" aria-label="message"></textarea>${mediaBtns("dm")}<button type="button" class="f7-send r" onclick="FRM.send()" aria-label="envoyer">${ic("send",18)}</button></div>`}`}
  const th=threads(),mem=st.dir.filter(d=>d.id!=st.uid).slice(0,12);
  return `<div class="f7-stories"><button type="button" onclick="FRM.newDm()" aria-label="nouveau"><span class="f7-plus">${ic("plus",22)}</span><small>${T2("Vaovao","Nouveau")}</small></button>${mem.map(d=>`<button type="button" onclick="FRM.openDm('${H(d.id)}')">${av(d.n,d.id,54)}<small>${H((d.n||"").split(" ")[0])}</small></button>`).join("")}</div>`+(th.length?th.map(t=>`<div class="f7-th" onclick="FRM.openDm('${H(t.peer)}')">${av(nameOf(t.peer),t.peer,48)}<div><b>${H(nameOf(t.peer))}</b><small class="${t.un?"un":""}">${t.last.from==st.uid?T2("Ianao : ","Vous : "):""}${H(t.last.txt.slice(0,60))}</small></div><span class="f7-tm">${ft(t.last.ts)}${t.un?`<b class="f7-bd">${t.un}</b>`:""}</span></div>`).join(""):`<p class="f7-note">${T2("Tsy mbola misy hafatra manokana.","Aucun message privé pour l'instant.")}</p>`)}
 st.html=function(){return `<div class="f7">${st.sub=="new"||st.peer?"":`<h1>Forum</h1>${seg()}`}${st.sub=="pub"?pubHTML():dmHTML()}${st.sheet?sheetHTML():""}</div>`};
 st.nhtml=function(){const un=st.unread(),canAsk="Notification" in window&&Notification.permission==="default"&&!pushOK();
- return `<h1>🔔 Notifications</h1><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">${un?`<span class="chip on" style="margin:0" onclick="FRM.readAll()">✓ ${T2("Alaviro vakiana daholo","Tout marquer comme lu")}</span>`:""}${pushOK()?(st.pushOn_?`<span class="chip" style="margin:0;background:#bbf7d0;color:#14532d" onclick="FRM.pushOff()">✓ ${T2("Notification push mandeha (tsindrio raha hamono)","Push activé (toucher pour désactiver)")}</span>`:`<span class="chip on" style="margin:0" onclick="FRM.pushEnable()">📲 ${T2("Alefaso ny notification eny ambony (na dia mihidy ny app)","Activer les notifications (même app fermée)")}</span>`):""}${canAsk?`<span class="chip" style="margin:0" onclick="FRM.perm()">📲 ${T2("Alefaso ny fanairana ao amin'ny finday","Activer les alertes du téléphone")}</span>`:""}</div>`+
- (st.nf.length?st.nf.map(n=>`<div class="row" onclick="FRM.open(${typeof n.id=="number"?n.id:"'"+H(n.id)+"'"})" style="cursor:pointer;${n.read?"":"background:var(--y);color:#111"}"><div style="flex:1;font-size:14px;${n.read?"":"font-weight:700"}">${H(ntext(n))}<small style="display:block;opacity:.65;font-weight:400">${ft(n.ts)}</small></div></div>`).join(""):`<p style="color:var(--mut)">${T2("Tsy mbola misy notification.","Aucune notification pour l'instant.")}</p>`)};
+ return `<h1>🔔 Notifications</h1><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">${un?`<span class="chip on" style="margin:0" onclick="FRM.readAll()">✓ ${T2("Alaviro vakiana daholo","Tout marquer comme lu")}</span>`:""}${st.nf.length?`<span class="chip" style="margin:0" onclick="FRM.clearN()">🗑 ${T2("Fafana daholo","Vider les notifications")}</span>`:""}${pushOK()?(st.pushOn_?`<span class="chip" style="margin:0;background:#bbf7d0;color:#14532d" onclick="FRM.pushOff()">✓ ${T2("Notification push mandeha (tsindrio raha hamono)","Push activé (toucher pour désactiver)")}</span>`:`<span class="chip on" style="margin:0" onclick="FRM.pushEnable()">📲 ${T2("Alefaso ny notification eny ambony (na dia mihidy ny app)","Activer les notifications (même app fermée)")}</span>`):""}${canAsk?`<span class="chip" style="margin:0" onclick="FRM.perm()">📲 ${T2("Alefaso ny fanairana ao amin'ny finday","Activer les alertes du téléphone")}</span>`:""}</div>`+
+ (st.nf.length?st.nf.map(n=>`<div class="row" onclick="FRM.open(${typeof n.id=="number"?n.id:"'"+H(n.id)+"'"})" style="cursor:pointer;${n.read?"":"background:var(--y);color:#111"}"><div style="flex:1;font-size:14px;${n.read?"":"font-weight:700"}">${H(ntext(n))}<small style="display:block;opacity:.65;font-weight:400">${ft(n.ts)}</small></div><button type="button" class="f7-ib sm" onclick="event.stopPropagation();FRM.delN(${typeof n.id=="number"?n.id:"'"+H(n.id)+"'"})" aria-label="supprimer">${ic("trash",18)}</button></div>`).join(""):`<p style="color:var(--mut)">${T2("Tsy mbola misy notification.","Aucune notification pour l'instant.")}</p>`)};
 st.after=function(){for(const k in st.draft){const el=document.getElementById(k);if(el&&el.value==="")el.value=st.draft[k]}
  if(st.hl){const e=document.getElementById("p_"+st.hl);if(e){e.scrollIntoView({block:"center"});setTimeout(()=>{st.hl=null;e.style.outline="none"},2500)}else st.hl=null}
  const b=document.getElementById("dmb");if(b)b.scrollTop=b.scrollHeight};

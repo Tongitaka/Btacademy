@@ -141,3 +141,9 @@ v31 - Fusion (base : v28_1 + thèmes)
 - Apparence : Clair (blanc doux) / Sombre / Auto dans Profil ; nom de la couleur en MG ou FR.
 - Forum : #cours (ex. #Word → ouvre le cours) avec suggestions, @nom avec les admins en premier, liens http(s) cliquables.
 - Responsive : barre d'onglets Word défilable sur petit écran (320-1280 px vérifiés, 429 pages).
+
+v48 - Forum : correction "Tsy tafiditra / supabase_forum.sql" + suppression des MP et des notifications
+- supabase/supabase_forum.sql ajouté (il manquait dans le dépôt) : tables forum_posts, forum_replies, forum_dm, notifs, droits (RLS), triggers, forum_directory, forum_dm_read.
+- supabase/forum_delete.sql : supprimer un MP (le sien) ou toute une conversation (chez soi), supprimer une notification ou vider toutes les notifications.
+- forum.js : boutons corbeille (message, conversation, notification) + bouton "Vider les notifications" ; messages d'erreur précis (colonnes manquantes / droits / table absente / fonction absente).
+- Ordre SQL : supabase_forum.sql > forum_media.sql > forum_delete.sql > notifs_plus.sql

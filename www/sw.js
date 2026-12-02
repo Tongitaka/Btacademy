@@ -1,4 +1,4 @@
-const N="bta-v47",A=["index.html","forum.js","cloud.js","config.js","manifest.json","logo.jpg","icon-192.png","icon-512.png"];
+const N="bta-v48",A=["index.html","forum.js","cloud.js","config.js","manifest.json","logo.jpg","icon-192.png","icon-512.png"];
 self.addEventListener("install",e=>{self.skipWaiting();e.waitUntil(caches.open(N).then(c=>c.addAll(A)))});
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==N).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener("fetch",e=>{const u=new URL(e.request.url);if(e.request.method!=="GET"||u.origin!==location.origin)return;
