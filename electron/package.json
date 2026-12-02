@@ -13,6 +13,6 @@
     "files": ["main.js", "app/**/*"],
     "win": { "target": ["nsis", "portable"], "icon": "app/icon-512.png" },
     "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true },
-    "artifactName": "BTA-${version}-${target}.${ext}"
+    "artifactName": "BTA-${version}.${ext}"
   }
 }
