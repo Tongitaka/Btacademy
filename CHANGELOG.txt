@@ -1,3 +1,9 @@
+v46 - Version Windows (.exe) : dossier electron/ + .github/workflows/exe.yml (Actions → "Build EXE (Windows)" → Artifacts : installateur + portable).
+- Contrôle complet : 10 cours (≥42 leçons chacun), quiz valides, simulateurs OK, 0 erreur JS.
+v45 - Correctif écran vide après le splash
+- Cause : dans le script principal, les chaînes "<!--" (quiz Programmation) et "<script" (exemple de code) faisaient ignorer la balise </script> par le navigateur → tout le JS était cassé (page vide après splash).
+- Correction : "<\!--", "<\/script", "<scr\x69pt" (même texte affiché, plus de blocage).
+- Vérifié : splash → slides → choix → inscription → accueil → 10 cours → simulateurs, 0 erreur JS.
 v44 - Dingana 3 & 4 : Certificat Bureautique (24h + R2 + MP + FCM) & Téléchargement médias
 - supabase/cert_requests.sql : table cert_requests + triggers notifications FCM (cert_req, cert_ready) + messages privés automatiques (forum_dm)
 - supabase/functions/push-notify/index.ts : prise en charge push FCM pour demande certificat et certificat prêt
@@ -133,3 +139,4 @@ v31 - Fusion (base : v28_1 + thèmes)
 - Thèmes : 12 couleurs unies nommées (Bleu marine, Bleu royal, Indigo, Violet, Fuchsia, Grenat, Orange, Marron cacao, Vert palme, Émeraude, Turquoise, Ardoise), appliquées partout (barre de navigation, carte héros, liens, bulles, boutons) ; mémorisées sur l'appareil.
 - Apparence : Clair (blanc doux) / Sombre / Auto dans Profil ; nom de la couleur en MG ou FR.
 - Forum : #cours (ex. #Word → ouvre le cours) avec suggestions, @nom avec les admins en premier, liens http(s) cliquables.
+- Responsive : barre d'onglets Word défilable sur petit écran (320-1280 px vérifiés, 429 pages).

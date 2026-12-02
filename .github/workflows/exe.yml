@@ -1,0 +1,29 @@
+name: Build EXE (Windows)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["www/**", "electron/**", ".github/workflows/exe.yml"]
+jobs:
+  exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Copier la web-app
+        shell: bash
+        run: |
+          rm -rf electron/app && mkdir electron/app
+          cp -r www/. electron/app/
+          rm -f electron/app/sw.js
+      - name: Installer et construire
+        working-directory: electron
+        run: |
+          npm install
+          npx electron-builder --win nsis portable --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BTA-windows-exe
+          path: |
+            electron/dist/*.exe

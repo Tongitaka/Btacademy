@@ -96,7 +96,8 @@ input[type=text],input[type=password],input[type=date],input[type=email],select{
 .mvb{background:var(--y);border-radius:14px;padding:14px;margin-bottom:14px}.mvb b{display:block}.mvb small{color:var(--tx);opacity:.75}
 .pwm{display:flex;gap:5px;margin:8px 0 4px}.pwm i{flex:1;height:5px;border-radius:9px;background:rgba(128,128,128,.25);transition:background .25s}
 .ab:disabled{opacity:.6}
-@media print{nav,.pill,.top,.stat,h2{display:none!important}#app,main{height:auto;overflow:visible}}@keyframes spl{to{opacity:0;visibility:hidden;pointer-events:none}}@keyframes ppf{from{opacity:0}to{opacity:1}}@keyframes pps{from{transform:translateX(40px);opacity:0}to{transform:none;opacity:1}}.nbc{position:absolute;top:-3px;right:-3px;min-width:18px;height:18px;border-radius:9px;background:#e11d48;color:#fff;font-size:10px;font-weight:700;place-items:center;padding:0 4px;font-style:normal}nav button{position:relative}nav .nbd{position:absolute;top:10px;right:10px;width:10px;height:10px;border-radius:50%;background:#e11d48;border:2px solid var(--card)}</style><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><style id="resp">
+@media print{nav,.pill,.top,.stat,h2{display:none!important}#app,main{height:auto;overflow:visible}}@keyframes spl{to{opacity:0;visibility:hidden;pointer-events:none}}@keyframes ppf{from{opacity:0}to{opacity:1}}@keyframes pps{from{transform:translateX(40px);opacity:0}to{transform:none;opacity:1}}.nbc{position:absolute;top:-3px;right:-3px;min-width:18px;height:18px;border-radius:9px;background:#e11d48;color:#fff;font-size:10px;font-weight:700;place-items:center;padding:0 4px;font-style:normal}nav button{position:relative}nav .nbd{position:absolute;top:10px;right:10px;width:10px;height:10px;border-radius:50%;background:#e11d48;border:2px solid var(--card)}#v [onclick*="WD_TAB"]{flex:none;white-space:nowrap}
+</style><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><style id="resp">
 /* ===== RESPONSIVE v23 : téléphone, tablette, PC, paysage ===== */
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{-webkit-tap-highlight-color:transparent}
@@ -1304,7 +1305,7 @@ const QB={
 ["Un algorithme est ?",["Une suite d'étapes pour résoudre un problème","Un virus","Un type de câble"],0],
 ["while n < 10: répète tant que ?",["La condition reste vraie","n vaut exactement 10","Le programme est terminé"],0],
 ["Pour convertir une saisie en nombre entier :",["int(input(...))","str(input(...))","float seulement"],0],
-["Un commentaire en Python commence par ?",["#","//","<!--"],0],
+["Un commentaire en Python commence par ?",["#","//","<\!--"],0],
 ["return dans une fonction sert à ?",["Renvoyer une valeur au code appelant","Afficher un message","Arrêter l'ordinateur"],0],
 ["La différence entre = et == est ?",["= affecte, == compare","Ils sont identiques","== affecte, = compare"],0],
 ["querySelector sert à ?",["Sélectionner un élément du DOM","Créer une base de données","Compiler Python"],0],
@@ -1370,7 +1371,7 @@ if(c=="ping"){const h=e(a[1]||"8.8.8.8");o=[`Envoi de ping ${h}`,...[0,1,2,3].ma
 else if(c=="echo")o=[e(a.slice(1).join(" "))];else if(D[c])o=D[c];else if(c)o=[`'${e(c)}' n'est pas reconnu. Tapez help.`];
 if(TK<TASKS.length&&TASKS[TK][1].test(v.trim())){o.push("✓ Tâche validée : "+TASKS[TK][0]);TK++}TL.push("C:\\&gt; "+e(v),...o);render();const t=$("#term");if(t)t.scrollTop=t.scrollHeight;$("#ci")&&$("#ci").focus()}
 const ST=[["Rabe Jean","034 11 111 11",70,1],["Soa Lalao","033 22 222 22",35,1],["Tiana R.","032 33 333 33",0,0],["Hery A.","034 44 444 44",100,1],["Fara N.","033 55 555 55",0,0]];
-let simv=null,TK=0,OH={v:12,r1:100,r2:100,m:"s"},PHs={i:0,s:0,fb:""},PCB={c:0,m:0,r:0,p:0,g:0},CD='<h1>Titre</h1>\n<button id="b">Cliquez</button>\n<script>\n  // votre code JS ici\n<\/script>';
+let simv=null,TK=0,OH={v:12,r1:100,r2:100,m:"s"},PHs={i:0,s:0,fb:""},PCB={c:0,m:0,r:0,p:0,g:0},CD='<h1>Titre</h1>\n<button id="b">Cliquez</button>\n<scr\x69pt>\n  // votre code JS ici\n<\/script>';
 const TASKS=[["Afficher la configuration IP",/^ipconfig(\s+\/all)?$/i],["Tester la connexion vers 8.8.8.8",/^ping\s+8\.8\.8\.8$/i],["Lister les fichiers",/^dir$/i],["Créer le dossier Cours",/^mkdir\s+cours$/i],["Afficher la table de routage",/^route\s+print$/i]];
 const PHD=[
 ["De : support@paypa1-secure.com — « Compte suspendu, cliquez ici sous 24 h »",1,"Domaine falsifié (paypa1) + fausse urgence."],
@@ -1569,7 +1570,7 @@ ${wb("ABC ✓","void(0)","Orthographe")}${wb("Suivi","void(0)","Suivi des modifi
 };
 const tabs=[["accueil","Accueil"],["insertion","Insertion"],["mise","Mise en page"],["ref","Références"],["revision","Révision"]];
 return `<div style="background:#f3f3f3;border:1px solid #c8c8c8;border-radius:8px 8px 0 0;overflow:hidden;font-family:Segoe UI,system-ui,sans-serif">
-<div style="background:#fff;padding:4px 8px;display:flex;gap:2px;border-bottom:1px solid #e0e0e0;font-size:12px">
+<div style="background:#fff;padding:4px 8px;display:flex;gap:2px;border-bottom:1px solid #e0e0e0;font-size:12px;overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch">
 ${tabs.map(([k,l])=>`<button onclick="WD_TAB='${k}';render()" style="padding:6px 12px;border:none;border-radius:4px 4px 0 0;cursor:pointer;background:${tab===k?'#fff':'transparent'};color:${tab===k?'#1d4ed8':'#333'};font-weight:${tab===k?600:400};border-bottom:2px solid ${tab===k?'#1d4ed8':'transparent'}">${l}</button>`).join("")}
 </div>
 <div style="background:#f3f3f3;padding:6px 8px;min-height:40px">${ribbon[tab]||ribbon.accueil}</div>
