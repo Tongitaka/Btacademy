@@ -1,3 +1,4 @@
+v47 - Simulateurs retirés du menu (accès uniquement via les leçons, bouton retour → leçon) ; carrousel d'accueil (3 slides) avec images ajoutées par l'admin, stockées sur Cloudflare R2 (Admin → Bannières).
 v46 - Version Windows (.exe) : dossier electron/ + .github/workflows/exe.yml (Actions → "Build EXE (Windows)" → Artifacts : installateur + portable).
 - Contrôle complet : 10 cours (≥42 leçons chacun), quiz valides, simulateurs OK, 0 erreur JS.
 v45 - Correctif écran vide après le splash
