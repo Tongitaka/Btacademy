@@ -1,3 +1,5 @@
+v53 - Copyright « © BTA by Tongitakavolasoa Bernard 2026 » en bas de : connexion, inscription, accueil uniquement (texte non cliquable, lien confidentialité retiré du pied de page).
+v54 - GitHub Releases : chaque build publie BTA.apk dans l'onglet Releases (tag v1.0.<n>).
 v53 - Copyright « © BTA by Tongitakavolasoa Bernard 2026 » en bas de l'app, de la connexion, de l'inscription et de l'écran d'accueil ; fenêtre « Confidentialité » (FR/MG) pour la fiche APKPure.
 v53 - Release APK signé (apk.yml : KEYSTORE_B64...), versionCode auto, PRIVACY.md, STORE_LISTING.txt, RELEASE_APKPURE.txt (APKPure).
 v52 - APK : demande d'autorisation micro + caméra au premier lancement ; apk.yml (permissions CAMERA/RECORD_AUDIO/MODIFY_AUDIO_SETTINGS/POST_NOTIFICATIONS dans le manifeste) fourni dans .github/workflows/apk.yml.
@@ -157,3 +159,4 @@ v49 - MP, sary profil, loko bars
 - MP : la zone de saisie est collée en bas de l'écran (vraie discussion, messages alignés en bas, en-tête de l'app masqué pendant la conversation).
 - Photo de profil : envoyée directement sur Cloudflare R2 (plus de base64 dans Supabase, plus de repli silencieux) ; l'ancienne photo est supprimée de R2 ; les anciennes photos base64 sont migrées automatiquement à la connexion.
 - Barre d'état et barre de navigation du téléphone = couleur de l'application (change avec le thème). APK : plugins @capacitor/status-bar et @capgo/capacitor-navigation-bar (npm install + npx cap sync android + nouveau build).
+v53: © BTA by Tongitakavolasoa Bernard 2026 + lien Confidentialité (FR, sans nom de service) seulement sur connexion/inscription/accueil; privacy.html (docs/ pour GitHub Pages); APKPURE.txt

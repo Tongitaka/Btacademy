@@ -1,0 +1,11 @@
+PUBLIER SUR APKPURE — liste de contrôle (Brieville Tech Academy)
+1) Keystore (une seule fois, à garder précieusement) — Termux :
+     pkg install openjdk-17 -y
+     keytool -genkey -v -keystore ~/bta-release.jks -alias bta -keyalg RSA -keysize 2048 -validity 10000
+     base64 -w0 ~/bta-release.jks > ~/bta-release.b64
+2) GitHub > Settings > Secrets > Actions : KEYSTORE_B64 (contenu du .b64), KEYSTORE_PASSWORD, KEY_ALIAS (= bta), KEY_PASSWORD
+3) Actions > Build APK > Artifacts : BrievilleTechAcademy-release.apk (signé, versionCode = n° du run)
+4) Politique de confidentialité en ligne : GitHub > repo > Settings > Pages > Source : "Deploy from a branch" / main / (root)
+   URL : https://tongitaka.github.io/Btacademy/privacy.html
+5) Fiche APKPure : nom, description FR/MG, catégorie Éducation, icône 512x512, 2 à 8 captures d'écran, contact brievilleacademy@gmail.com
+6) Chaque mise à jour : même keystore, même package (mg.brieville.academy), versionCode plus grand (automatique).
