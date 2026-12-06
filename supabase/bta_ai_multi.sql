@@ -91,3 +91,4 @@ begin
 end $$;
 revoke all on function public.ai_provider_report(text, boolean, int, text, int) from public, anon, authenticated;
 grant execute on function public.ai_provider_report(text, boolean, int, text, int) to service_role;
+

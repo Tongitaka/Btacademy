@@ -125,23 +125,23 @@ A.valK=async function(id,val){try{await api("/rest/v1/ai_knowledge?id=eq."+id,{m
 A.delK=async function(id){if(!confirm(T("Fafana ity loharano ity?","Supprimer cette source ?")))return;try{await api("/rest/v1/ai_knowledge?id=eq."+id,{method:"DELETE"});A.know=null}catch(e){A.err=e.message}ensure()};
 
 const hh=t=>{try{return new Date(t).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}catch(e){return ""}};
-const lbl=p=>({off:T("Voatsipika","Désactivé"),nokey:T("Tsy misy fanalahidy","Clé absente"),cool:T("Miala sasatra","En pause"),ok:T("Vonona","Disponible")}[p.state]);
+const lbl=p=>({off:T("Voatsipika","Désactivé"),nokey:T("Tsy misy fanalahidy","Clé absente"),cool:T("Miala sasatra","En pause"),cap:T("Tratra ny fetra androany","Plafond du jour atteint"),paidmodel:T("Modely tsy maimaim-poana","Modèle non gratuit"),ok:T("Vonona","Disponible")}[p.state]);
 function iaHTML(){
  const P=A.prov;if(!P)return A.err?"":'<small style="color:var(--mut)">…</small>';
  const act=P.providers.find(x=>x.id===P.active);
  const hero=act?'<div class="hero ok">🟢 '+T("IA miasa izao : ","IA active maintenant : ")+'<b>'+E(act.label)+'</b><small style="font-weight:400">'+E(act.model||"")+" · "+(P.fallback?T("fallback ho azy mandeha","bascule auto activée"):T("fallback voatsipika","bascule auto désactivée"))+'</small></div>'
   :'<div class="hero er">🔴 '+T("Tsy misy IA vonona ! Ampidiro fanalahidy na ampandehano ny fournisseur.","Aucune IA disponible ! Ajoutez une clé ou activez un fournisseur.")+'</div>';
  const rows=P.providers.map((p,i)=>{
-  const cls=p.state==="ok"?"ok":p.state==="cool"?"cool":p.state==="nokey"?"er":"";
+  const cls=p.state==="ok"?"ok":(p.state==="cool"||p.state==="cap")?"cool":(p.state==="nokey"||p.state==="paidmodel")?"er":"";
   const isAct=P.active===p.id;
-  return '<div class="pv"><h4>'+(isAct?"🟢":p.state==="ok"?"🟡":p.state==="cool"?"🟠":p.state==="nokey"?"⚪":"⏸")+" "+E(p.label)+' <span class="bd '+cls+'">'+lbl(p)+'</span><span class="bd">'+(p.free?T("maimaim-poana","gratuit"):T("mandoa vola","payant"))+'</span>'+(isAct?'<span class="bd ok">'+T("MIASA","ACTIVE")+'</span>':"")+'</h4>'
+  return '<div class="pv"><h4>'+(isAct?"🟢":p.state==="ok"?"🟡":(p.state==="cool"||p.state==="cap")?"🟠":(p.state==="nokey"||p.state==="paidmodel")?"⚪":"⏸")+" "+E(p.label)+' <span class="bd '+cls+'">'+lbl(p)+'</span><span class="bd ok">'+T("maimaim-poana ihany","mode gratuit seulement")+'</span>'+(isAct?'<span class="bd ok">'+T("MIASA","ACTIVE")+'</span>':"")+'</h4>'
   +'<small>#'+(i+1)+' · '+T("Androany","Aujourd'hui")+' : ✔ '+(p.day===dayStr()?p.ok_day:0)+' · ✖ '+(p.day===dayStr()?p.fail_day:0)+' · '+T("Total","Total")+' ✔ '+p.ok_total+' ✖ '+p.fail_total+'</small>'
   +(p.state==="cool"?'<small>⏳ '+T("Hiverina amin'ny ","Reprise vers ")+hh(p.cooldown_until)+'</small>':"")
   +(p.last_error?'<small>⚠ '+E(p.last_error)+(p.last_error_at?" · "+hh(p.last_error_at):"")+'</small>':"")
   +'<div class="row2"><input type="text" id="pm_'+p.id+'" value="'+E(p.model||"")+'" maxlength="120" style="flex:1;min-width:150px;margin:0" placeholder="model"><button onclick="BTAAIADM.pmodel(\''+p.id+'\')">'+T("Tehirizo","OK")+'</button></div>'
-  +'<div class="row2"><button onclick="BTAAIADM.ptoggle(\''+p.id+'\','+(!p.enabled)+')">'+(p.enabled?T("Vonoy","Désactiver"):T("Alefaso","Activer"))+'</button><button onclick="BTAAIADM.pmove(\''+p.id+'\',-1)">↑</button><button onclick="BTAAIADM.pmove(\''+p.id+'\',1)">↓</button><button onclick="BTAAIADM.ptest(\''+p.id+'\')">'+(A.busy===p.id?"…":T("Fitsapana","Tester"))+'</button>'+(p.state==="cool"?'<button onclick="BTAAIADM.preset(\''+p.id+'\')">'+T("Avereno","Réactiver")+'</button>':"")+'</div></div>'}).join("");
+  +'<div class="row2" style="align-items:center"><span style="font-size:12px;color:var(--mut)">'+T("Fetra/andro (0 = tsy voafetra)","Plafond/jour (0 = illimité)")+'</span><input type="text" inputmode="numeric" id="pc_'+p.id+'" value="'+(p.daily_cap||0)+'" style="width:70px;margin:0"><button onclick="BTAAIADM.pcap(\''+p.id+'\')">OK</button></div><div class="row2"><button onclick="BTAAIADM.ptoggle(\''+p.id+'\','+(!p.enabled)+')">'+(p.enabled?T("Vonoy","Désactiver"):T("Alefaso","Activer"))+'</button><button onclick="BTAAIADM.pmove(\''+p.id+'\',-1)">↑</button><button onclick="BTAAIADM.pmove(\''+p.id+'\',1)">↓</button><button onclick="BTAAIADM.ptest(\''+p.id+'\')">'+(A.busy===p.id?"…":T("Fitsapana","Tester"))+'</button>'+(p.state==="cool"?'<button onclick="BTAAIADM.preset(\''+p.id+'\')">'+T("Avereno","Réactiver")+'</button>':"")+'</div></div>'}).join("");
  const lg=(A.plog||[]).map(x=>'<div class="kr"><div><b>'+E(x.provider)+'</b><small>'+E(x.error||"")+' · '+hh(x.at)+'</small></div></div>').join("");
- return hero+'<div class="pill" onclick="BTAAIADM.rl()"><span>'+T("Havaozina","Actualiser")+'</span><span>↻</span></div><p style="font-size:12px;color:var(--mut);margin:8px 2px">'+T("Ny mpianatra dia tsy mahita izay IA miasa. Rehefa lany ny gratuit na misy hadisoana dia mandeha ho azy ny manaraka araka ny laharana.","Les élèves ne voient jamais quelle IA répond. En cas de quota épuisé ou d'erreur, la suivante prend le relais automatiquement selon l'ordre ci-dessous.")+'</p>'+rows
+ return hero+'<div class="pill" onclick="BTAAIADM.rl()"><span>'+T("Havaozina","Actualiser")+'</span><span>↻</span></div><p style="font-size:12px;color:var(--mut);margin:8px 2px">'+T("MODE MAIMAIM-POANA IHANY: tsy mampiasa vola mihitsy ny rafitra (fetra isan'andro isaky ny IA, valiny fohy, modely :free ho an'ny OpenRouter). Aza mametraka karatra banky na vola ao amin'ny kaonty IA. ","MODE GRATUIT UNIQUEMENT : le système n'engage jamais de dépense (plafond quotidien par IA, réponses courtes, modèles :free pour OpenRouter). N'enregistrez aucune carte bancaire ni crédit payant chez ces fournisseurs. ")+T("Ny mpianatra dia tsy mahita izay IA miasa. Rehefa lany ny gratuit na misy hadisoana dia mandeha ho azy ny manaraka araka ny laharana.","Les élèves ne voient jamais quelle IA répond. En cas de quota épuisé ou d'erreur, la suivante prend le relais automatiquement selon l'ordre ci-dessous.")+'</p>'+rows
   +'<label style="margin-top:12px">'+T("Hadisoana farany","Derniers incidents")+'</label>'+(lg||'<small style="color:var(--mut)">'+T("Tsy misy","Aucun")+'</small>');
 }
 const dayStr=()=>day(0);
@@ -149,11 +149,11 @@ async function patchProv(id,o){await api("/rest/v1/ai_providers?id=eq."+id,{meth
 A.rl=async function(){A.prov=null;A.msg="";await ensure()};
 A.pmodel=async function(id){const v=document.getElementById("pm_"+id).value.trim();A.msg="";A.err="";try{await patchProv(id,{model:v});A.msg="✓ "+T("Voatahiry","Enregistré")}catch(e){A.err=e.message}A.prov=null;await ensure()};
 A.ptoggle=async function(id,on){const p=A.prov.providers.find(x=>x.id===id);
- if(on&&!p.free&&!confirm(T("Mandoa vola ity mpamatsy ity. Mety hisy vidiny ao amin'ny kaontinao. Alefaso ?","Ce fournisseur est PAYANT : des frais peuvent s'appliquer sur votre compte chez lui. Activer ?")))return;
  A.msg="";A.err="";try{await patchProv(id,{enabled:!!on})}catch(e){A.err=e.message}A.prov=null;await ensure()};
 A.pmove=async function(id,d){const L=A.prov.providers,i=L.findIndex(x=>x.id===id),j=i+d;if(j<0||j>=L.length)return;
  const a=L[i],b=L[j];let pa=a.priority,pb=b.priority;if(pa===pb)pb=pa+(d>0?1:-1);
  try{await patchProv(a.id,{priority:pb});await patchProv(b.id,{priority:pa})}catch(e){A.err=e.message}A.prov=null;await ensure()};
+A.pcap=async function(id){const v=parseInt(document.getElementById("pc_"+id).value,10);A.msg="";A.err="";if(!Number.isInteger(v)||v<0||v>100000){A.err=T("Isa tsy mety.","Valeur invalide.")}else{try{await patchProv(id,{daily_cap:v});A.msg="✓ "+T("Voatahiry","Enregistré")}catch(e){A.err=e.message}}A.prov=null;await ensure()};
 A.preset=async function(id){try{await patchProv(id,{cooldown_until:null})}catch(e){A.err=e.message}A.prov=null;await ensure()};
 A.ptest=async function(id){A.busy=id;A.msg="";A.err="";refresh();
  try{const r=await wk({action:"test",id});if(r.ok)A.msg="✓ "+id+" : OK ("+r.ms+" ms)";else A.err=id+" : "+(r.error==="no_key"?T("fanalahidy tsy hita ao amin'ny Worker","clé absente du Worker"):r.error)}

@@ -28,7 +28,7 @@ window.appAdv=async function(id){try{await api("/rest/v1/profiles?id=eq."+id,{me
 window.appMaint=async function(id){try{await api("/rest/v1/profiles?id=eq."+id,{method:"PATCH",body:JSON.stringify({maint_ok:true,maint_req:false})});await adm()}catch(e){alert(e.message)}};
 window.logout=function(){try{window.FRM&&FRM.unsub&&FRM.unsub()}catch(e){}localStorage.removeItem("bta_sess");TOK=null;U=null;tab="home";view=null;qz=null;ACC.length=0;WEL="choice";render()};
 const g0=window.go;window.go=function(k){g0(k);if(k=="adm"&&U&&U.role=="admin")adm()};
-(async()=>{ACC.length=0;U=null;try{const s=JSON.parse(localStorage.getItem("bta_sess")||"null");if(s){keep(await api("/auth/v1/token?grant_type=refresh_token",{method:"POST",body:JSON.stringify({refresh_token:s.refresh_token})}));await me()}}catch(e){U=null}
+window.BTA_BOOT=(async()=>{ACC.length=0;U=null;try{const s=JSON.parse(localStorage.getItem("bta_sess")||"null");if(s){keep(await api("/auth/v1/token?grant_type=refresh_token",{method:"POST",body:JSON.stringify({refresh_token:s.refresh_token})}));await me()}}catch(e){U=null}
 try{const r=await api("/rest/v1/settings?id=eq.1&select=data");if(r[0]&&r[0].data)Object.assign(SET,r[0].data)}catch(e){}render()})();
 const img0=window.img;
 window.BTA_UPLOAD=async function(file){if(!B.files||!TOK)throw new Error("files");const x=await fetch(B.files+"/upload",{method:"POST",headers:{Authorization:"Bearer "+TOK,"Content-Type":file.type},body:file});const j=await x.json();if(!x.ok)throw new Error(j.error||x.status);return j.url};

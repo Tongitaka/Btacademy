@@ -151,6 +151,8 @@ export default {
       try { reply = (await repondre(env, ctx, s, messages)).text; }
       catch (e) {
         await sb(env, "POST", "/rpc/ai_fail", { p_uid: u.id, p_err: String(e && e.message || "ai_error").slice(0, 100) }).catch(() => {});
+        const m = String((e && e.message) || "");
+        if (/no_provider|provider_not_configured/.test(m)) return json({ error: "ai_unavailable" }, 503);
         return json({ error: "ai_error" }, 502);
       }
       reply = String(reply).trim().slice(0, 6000);
@@ -203,6 +205,16 @@ const REG = {
 };
 const TIMEOUT_MS = 20000;
 
+// ---- MODE GRATUIT UNIQUEMENT ----
+// BTA AI n'utilise les fournisseurs « payants » (DeepSeek, Mistral, Grok, GPT, Claude…) que dans la limite de leur offre/crédit
+// gratuit. Garde-fous : plafond de requêtes par jour et par fournisseur (ai_providers.daily_cap), réponses courtes,
+// OpenRouter limité aux modèles « :free », et toute erreur de facturation / crédit épuisé met le fournisseur en pause 6 h.
+// Conseil : ne jamais enregistrer de carte bancaire / crédit payant chez ces fournisseurs.
+const CAPPED_MAX_TOKENS = 500;
+const today = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10); // jour d'Antananarivo
+const freeModelOk = (id, model) => id !== "openrouter" || /:free$/.test(String(model || ""));
+const capReached = r => r.daily_cap > 0 && r.day === today() && (r.ok_day || 0) >= r.daily_cap;
+
 function configured(env, id) {
   const r = REG[id]; if (!r) return false;
   if (r.kind === "cf") return !!env.AI;
@@ -218,7 +230,8 @@ function perr(id, status, body) {
 // Durée de mise à l'écart (secondes) d'un fournisseur en échec : 0 = on réessaiera tout de suite
 function cooldown(e) {
   const st = e.status || 0, b = (e.body || e.message || "").toLowerCase();
-  if (/per day|daily|neurons|billing|insufficient|credit|balance|payment/.test(b) || st === 402) return 10800; // quota du jour épuisé : 3 h
+  if (/billing|insufficient|credit|balance|payment|purchase|plan/.test(b) || st === 402) return 21600; // crédit gratuit épuisé / facturation demandée : 6 h
+  if (/per day|daily|neurons/.test(b)) return 10800; // quota du jour épuisé : 3 h
   if (st === 429) return 900;                                                    // 15 min
   if (st === 401 || st === 403 || st === 404) return 21600;                      // clé / modèle invalide : 6 h
   if (st >= 500 || st === 0 || /timeout|empty/.test(b)) return 180;             // panne passagère : 3 min
@@ -226,7 +239,7 @@ function cooldown(e) {
 }
 
 async function appeler(env, id, model, s, messages, maxTok) {
-  const r = REG[id], mt = maxTok || s.max_tokens || 700;
+  const r = REG[id], mt = Math.min(maxTok || s.max_tokens || 700, r.free ? 2000 : CAPPED_MAX_TOKENS);
   if (r.kind === "cf") {
     const permis = env.ALLOWED_MODELS ? String(env.ALLOWED_MODELS).split(",").map(x => x.trim()).filter(Boolean) : MODELES_GRATUITS;
     const m = permis.includes(model) ? model : permis[0];
@@ -319,7 +332,7 @@ async function repondre(env, ctx, s, messages) {
     return { text: await appeler(env, id, s.model, s, messages), provider: id };
   }
   const now = Date.now();
-  const pret = rows.filter(r => REG[r.id] && r.enabled && configured(env, r.id));
+  const pret = rows.filter(r => REG[r.id] && r.enabled && configured(env, r.id) && freeModelOk(r.id, r.model) && !capReached(r));
   let chaine = pret.filter(r => !r.cooldown_until || new Date(r.cooldown_until).getTime() <= now);
   if (!chaine.length && pret.length) // tous en pause : dernier recours, on retente celui dont la pause finit le plus tôt
     chaine = [...pret].sort((a, b) => new Date(a.cooldown_until || 0) - new Date(b.cooldown_until || 0)).slice(0, 1);
@@ -350,6 +363,7 @@ async function adminAction(env, a) {
     const r = rows.find(x => x.id === id);
     if (!r || !REG[id]) return { ok: false, error: "unknown" };
     if (!configured(env, id)) return { ok: false, error: "no_key" };
+    if (!freeModelOk(id, r.model)) return { ok: false, error: "model_not_free" };
     const t0 = Date.now();
     try {
       const t = await appeler(env, id, r.model || "", { max_tokens: 40 }, [{ role: "system", content: "Reply with the single word OK." }, { role: "user", content: "ping" }], 40);
@@ -366,7 +380,7 @@ async function adminAction(env, a) {
     const cool = r.cooldown_until && new Date(r.cooldown_until).getTime() > now;
     return {
       id: r.id, label: r.label || REG[r.id].label, free: REG[r.id].free, enabled: r.enabled, priority: r.priority, model: r.model,
-      configured: cfg, state: !r.enabled ? "off" : !cfg ? "nokey" : cool ? "cool" : "ok",
+      configured: cfg, daily_cap: r.daily_cap || 0, state: !r.enabled ? "off" : !cfg ? "nokey" : !freeModelOk(r.id, r.model) ? "paidmodel" : capReached(r) ? "cap" : cool ? "cool" : "ok",
       cooldown_until: r.cooldown_until, last_error: r.last_error, last_error_at: r.last_error_at, last_ok_at: r.last_ok_at,
       ok_day: r.ok_day, fail_day: r.fail_day, ok_total: r.ok_total, fail_total: r.fail_total, day: r.day
     };

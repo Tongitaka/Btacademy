@@ -52,6 +52,8 @@ main[data-tab=ai]>.ai{flex:1;min-height:0;display:flex;flex-direction:column;wid
 .ai-note{background:var(--y);color:#111;border-radius:18px;padding:14px;font-size:14px}
 .ai-sug{margin-top:10px;padding:10px 12px;background:var(--card);border-radius:16px;font-size:13px}
 .ai-sug b{display:block;margin-bottom:4px}.ai-sug button{border:0;background:var(--navy);color:#fff;border-radius:99px;padding:5px 12px;font:500 12px system-ui;cursor:pointer;margin:4px 4px 0 0}
+.ai-eh{display:flex;align-items:center;gap:8px;font-size:15px;margin-bottom:4px}.ai-eh span{font-size:22px}.ai-erx{line-height:1.4}.ai-ea{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.ai-ea button{margin-top:4px!important}.ai-ea button.alt{background:rgba(17,24,39,.12)!important;color:inherit!important}
+.ai-slow{font-size:12px;color:var(--mut);margin-top:4px}.ai-note .ai-nb{margin-top:10px;border:0;background:#111827;color:#fff;border-radius:99px;padding:8px 16px;font:600 13px system-ui;cursor:pointer}
 @media(min-width:900px),(orientation:landscape) and (max-height:520px) and (min-width:560px){main[data-tab=ai]{padding-bottom:16px}}`;
 document.head.appendChild(css);
 
@@ -76,36 +78,63 @@ function md(s){
 const api=(p,o)=>window.BTA_API(p,o);
 async function loadConf(){
  try{const r=await api("/rest/v1/ai_settings?id=eq.1&select=*");S.conf=r&&r[0]?r[0]:{enabled:true,daily_limit_student:30,daily_limit_admin:200}}
- catch(e){S.conf={missing:true}}
+ catch(e){const m=String(e&&e.message||"");
+  // tables absentes (SQL non exécuté) ≠ simple problème de connexion : l'élève ne doit jamais voir un message technique
+  S.conf=/relation|schema cache|does not exist|PGRST20|42P01|HTTP 404/i.test(m)?{missing:true}:{unreachable:true}}
 }
 async function loadConvs(){try{S.convs=await api("/rest/v1/ai_conversations?select=id,title,domain,updated_at&order=updated_at.desc&limit=50")||[]}catch(e){S.convs=[]}}
 async function init(){await loadConf();if(!S.conf.missing)await loadConvs();refresh()}
-function reset(){Object.assign(S,{conf:null,convs:[],cur:null,msgs:[],dom:"auto",busy:false,err:"",hist:false,loaded:false,draft:"",used:null,limit:null,pend:null,mode:"chat",listening:false,speaking:false,attach:null});try{speechSynthesis&&speechSynthesis.cancel()}catch(e){}}
+function reset(){Object.assign(S,{einfo:null,slow:false,conf:null,convs:[],cur:null,msgs:[],dom:"auto",busy:false,err:"",hist:false,loaded:false,draft:"",used:null,limit:null,pend:null,mode:"chat",listening:false,speaking:false,attach:null});try{speechSynthesis&&speechSynthesis.cancel()}catch(e){}}
 
 /* ---------- Appel du Worker ---------- */
 async function call(body,retry){
  const tok=window.BTA_TOKEN&&window.BTA_TOKEN();if(!tok)throw{code:"auth"};
- let r;try{r=await fetch(B().ai+"/chat",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok},body:JSON.stringify(body)})}catch(e){throw{code:"net"}}
+ if(typeof navigator!=="undefined"&&navigator.onLine===false)throw{code:"net"};
+ const ac=typeof AbortController!=="undefined"?new AbortController():null,tm=ac?setTimeout(()=>ac.abort(),55000):0;
+ let r;try{r=await fetch(B().ai+"/chat",{method:"POST",signal:ac?ac.signal:undefined,headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok},body:JSON.stringify(body)})}
+ catch(e){clearTimeout(tm);throw{code:e&&e.name==="AbortError"?"timeout":"net"}}
+ clearTimeout(tm);
  let j={};try{j=await r.json()}catch(e){}
  if(r.status===401&&!retry){try{await api("/rest/v1/ai_settings?id=eq.1&select=id")}catch(e){}return call(body,1)}
  if(!r.ok)throw{code:j.error||("http_"+r.status),j};
  return j;
 }
-function errTxt(e){
+/* Messages destinés aux élèves : clairs, rassurants, sans jargon, sans jamais nommer le fournisseur IA.
+   [icône, titre, explication, peut réessayer, action]  (action : "login" | "lessons" | "") */
+function errInfo(e){
  const c=e&&e.code,j=(e&&e.j)||{};
- const M={net:T("Tsy afaka mifandray amin'ny aterineto. Hamarino ny connexion ary andramo indray.","Pas de connexion Internet. Vérifiez votre réseau puis réessayez."),
-  auth:T("Tapitra ny session. Midira indray.","Session expirée. Reconnectez-vous."),unauthorized:T("Tapitra ny session. Midira indray.","Session expirée. Reconnectez-vous."),
-  forbidden:T("Mbola tsy nekena ny kaontinao.","Votre compte n'est pas encore validé."),
-  ai_disabled:T("Vonoina vetivety ny BTA AI ataon'ny admin.","BTA AI est temporairement désactivé par l'administration."),
-  quota:T("Tratra ny fetra isan'andro ("+(j.limit||"")+" fangatahana). Miverena rahampitso.","Limite quotidienne atteinte ("+(j.limit||"")+" demandes). Revenez demain."),
-  rate:T("Mandeha haingana loatra. Andraso segondra vitsy.","Trop rapide. Patientez quelques secondes."),
-  too_long:T("Lava loatra ny hafatra (2000 litera farafahabetsany).","Message trop long (2000 caractères maximum)."),
-  ai_error:T("Tsy namaly ny IA izao. Andramo indray afaka kelikely.","L'IA n'a pas pu répondre. Réessayez dans un instant."),
-  not_configured:T("Tsy mbola voalamina ny backend BTA AI.","Le backend BTA AI n'est pas encore configuré."),
-  forbidden_role:T("Voatokana ho an'ny admin ny BTA AI amin'izao.","BTA AI est réservé aux administrateurs pour le moment."),
-  not_found:T("Tsy hita ilay resaka. Manomboha vaovao.","Discussion introuvable. Démarrez-en une nouvelle.")};
- return M[c]||T("Nisy olana. Andramo indray.","Une erreur est survenue. Réessayez.");
+ const retryMsg=[T("Voatahiry ny hafatrao ary tsy lany ny fetranao.","Votre message est conservé et votre quota n'est pas consommé."),""];
+ const I={
+  net:["📡",T("Tsy misy aterineto","Pas de connexion"),T("Tsy tonga any amin'ny BTA AI ny hafatrao. Hamarino ny data na ny Wi-Fi, avy eo andramo indray.","Votre message n'a pas pu partir. Vérifiez vos données mobiles ou le Wi-Fi, puis réessayez."),1,""],
+  timeout:["⏱️",T("Maharitra loatra","Réponse trop lente"),T("Tsy namaly tao anatin'ny fotoana ny BTA AI (mety miadana ny aterineto). ","La réponse a pris trop de temps (connexion lente ?). ")+retryMsg[0],1,""],
+  ai_error:["😕",T("Tsy afaka namaly izao ny IA","L'assistant ne peut pas répondre"),T("Be asa ny IA na tsy mandeha vetivety. Efa nanandrana ny BTA AI hoentina amin'ny hafa. ","L'assistant est très sollicité ou momentanément indisponible. BTA AI a déjà essayé d'autres solutions. ")+retryMsg[0]+T(" Andramo indray afaka segondra vitsy."," Réessayez dans quelques secondes."),1,""],
+  ai_unavailable:["🛠️",T("Mikarakara ny BTA AI","BTA AI en maintenance"),T("Tsy misy IA azo ampiasaina amin'izao fotoana izao. Ho vita tsy ho ela ny fikarakarana. Mandritra izany dia azonao atao ny manohy mianatra amin'ny lesona. ","Aucun assistant n'est disponible pour le moment. Le service sera rétabli bientôt. En attendant, continuez à apprendre avec les cours. ")+retryMsg[0],1,"lessons"],
+  auth:["🔒",T("Tapitra ny session","Session expirée"),T("Midira indray mba hanohizana ny resaka.","Reconnectez-vous pour continuer la discussion."),0,"login"],
+  forbidden:["⏳",T("Mbola mandeha ny fanamarinana","Compte en attente"),T("Mbola tsy nekena ny kaontinao. Rehefa nekena dia azonao ampiasaina ny BTA AI.","Votre compte n'est pas encore validé. BTA AI sera disponible après validation."),0,""],
+  ai_disabled:["⏸️",T("Vonoina vetivety","Service en pause"),T("Najanona vetivety ny BTA AI ataon'ny administrateur. Miverena afaka kelikely.","BTA AI est temporairement suspendu par l'administration. Revenez un peu plus tard."),0,"lessons"],
+  forbidden_role:["🔐",T("Tsy mbola misokatra","Pas encore ouvert"),T("Voatokana ho an'ny administrateur ny BTA AI amin'izao fotoana izao.","BTA AI est réservé aux administrateurs pour le moment."),0,"lessons"],
+  quota:["🌙",T("Tratra ny fetra androany","Limite du jour atteinte"),T("Efa nampiasa ny fangatahana "+(j.limit||"")+" ianao androany. Hiverina rahampitso ny fetra. Mandritra izany, mianara amin'ny lesona !","Vous avez utilisé vos "+(j.limit||"")+" demandes du jour. Elles reviennent demain. En attendant, révisez avec les cours !"),0,"lessons"],
+  rate:["🐢",T("Mandeha haingana loatra","Un peu trop vite"),T("Andraso segondra vitsy, avy eo alefaso indray.","Patientez quelques secondes puis renvoyez votre message."),1,""],
+  too_long:["✂️",T("Lava loatra ny hafatra","Message trop long"),T("2000 litera farafahabetsany. Ataovy fohy kokoa na zarao roa.","2000 caractères maximum. Raccourcissez-le ou envoyez-le en deux fois."),0,""],
+  not_found:["🔎",T("Tsy hita ilay resaka","Discussion introuvable"),T("Manomboha resaka vaovao amin'ny bokotra ＋.","Démarrez une nouvelle discussion avec le bouton ＋."),0,""],
+  not_configured:["🛠️",T("Mbola tsy vonona","Service non prêt"),T("Mbola mikarakara ny BTA AI ny administrateur. Miverena tsy ho ela.","L'administration prépare encore BTA AI. Revenez bientôt."),0,"lessons"]};
+ if(I[c])return I[c];
+ if(/^http_5|server_error|auth_unavailable|admin_error/.test(String(c||"")))return I.ai_error;
+ return ["⚠️",T("Nisy olana kely","Un petit souci"),T("Tsy nahomby ny fangatahana. Andramo indray ary raha mitohy dia ampahafantaro ny administrateur.","La demande n'a pas abouti. Réessayez ; si le problème persiste, prévenez l'administration."),1,""];
 }
+function errTxt(e){const i=errInfo(e);return i[1]+" — "+i[2]}
+function errBox(){
+ const i=S.einfo;if(!i)return '<div class="ai-er"><div class="ai-erx">'+E(S.err)+'</div></div>';
+ return '<div class="ai-er" role="alert"><div class="ai-eh"><span>'+i[0]+'</span><b>'+E(i[1])+'</b></div><div class="ai-erx">'+E(i[2])+'</div><div class="ai-ea">'
+  +(i[3]&&S.draft?'<button onclick="BTAAI.retry()">↻ '+T("Andramo indray","Réessayer")+'</button>':"")
+  +(i[4]==="login"?'<button onclick="BTAAI.relogin()">'+T("Midira indray","Se reconnecter")+'</button>':"")
+  +(i[4]==="lessons"?'<button class="alt" onclick="BTAAI.toLessons()">📚 '+T("Hijery ny lesona","Voir les cours")+'</button>':"")
+  +'<button class="alt" onclick="BTAAI.dismiss()">✕</button></div></div>';
+}
+S.dismiss=function(){S.err="";S.einfo=null;refresh()};
+S.relogin=function(){try{window.logout&&window.logout()}catch(e){}};
+S.toLessons=function(){try{window.go&&window.go("home")}catch(e){}};
+S.reload=function(){S.conf=null;refresh();init()};
 
 /* ---------- Actions ---------- */
 S.send=async function(txt){
@@ -121,18 +150,19 @@ S.send=async function(txt){
   if(payload.length>6000)payload=payload.slice(0,6000)+"…";
  }
  const display=txt||T("[Rakitra] ","[Fichier] ")+(S.attach?S.attach.name:"");
- if(el){el.value="";el.style.height="auto"}S.draft="";S.err="";S.busy=true;S.pend=display;S.msgs.push({role:"user",content:display});const att=S.attach;S.attach=null;refresh();
+ if(el){el.value="";el.style.height="auto"}S.draft="";S.err="";S.einfo=null;S.slow=false;S.busy=true;S.pend=display;S.msgs.push({role:"user",content:display});const att=S.attach;S.attach=null;refresh();
+ const slowT=setTimeout(()=>{if(S.busy){S.slow=true;refresh()}},9000);
  try{
   const j=await call({message:payload,conversation_id:S.cur,domain:S.dom,lang:mg()?"mg":"fr",mode:S.mode});
   S.cur=j.conversation_id;S.used=j.used;S.limit=j.limit;S.msgs.push({role:"assistant",content:j.reply,refs:j.refs||null});S.pend=null;S.mode="chat";
   loadConvs().then(()=>{if(S.hist)refresh()});
- }catch(e){S.err=errTxt(e);S.msgs.pop();S.draft=txt;S.attach=att;
+ }catch(e){S.einfo=errInfo(e);S.err=errTxt(e);S.msgs.pop();S.draft=txt;S.attach=att;
   if(e&&e.code==="quota"){S.used=e.j.used;S.limit=e.j.limit;S.draft="";S.attach=null}}
- S.busy=false;refresh();
+ clearTimeout(slowT);S.slow=false;S.busy=false;refresh();
 };
-S.retry=function(){const t=S.draft;S.err="";S.send(t)};
+S.retry=function(){const t=S.draft;S.err="";S.einfo=null;S.send(t)};
 S.ask=function(t){S.send(t)};
-S.newChat=function(){if(S.busy)return;S.cur=null;S.msgs=[];S.err="";S.hist=false;S.draft="";refresh()};
+S.newChat=function(){if(S.busy)return;S.cur=null;S.msgs=[];S.err="";S.einfo=null;S.hist=false;S.draft="";refresh()};
 S.toggleHist=function(){S.hist=!S.hist;refresh()};
 S.setDom=function(k){S.dom=k;refresh()};
 const MODES=[["exercise","📝",["Fanazaran-tena","Exercice"],["Omeo fanazaran-tena momba ny lohahevitra teo.","Donne-moi un exercice sur le sujet en cours."]],["quiz","❓",["Quiz","Quiz"],["Manaova quiz 5 fanontaniana momba ny lohahevitra teo.","Fais-moi un quiz de 5 questions sur le sujet en cours."]],["correct","✅",["Fanitsiana","Correction"],["Ity ny valiny: ","Voici ma réponse : "]],["path","🧭",["Lalana fianarana","Parcours"],["Manoroha lalana fianarana mifandimby ho ahy.","Propose-moi un parcours d'apprentissage progressif."]]];
@@ -281,21 +311,23 @@ function chatHTML(){
   if(m.role=="user")h+='<div class="ai-b u">'+E(m.content)+'</div>';
   else h+='<div class="ai-b a">'+md(m.content)+'<button class="ai-spk" title="'+T("Vakio","Lire")+'" onclick="BTAAI.speak('+JSON.stringify(String(m.content||"").slice(0,1500))+',this)">🔊</button>'+refsHTML(m.refs)+'</div>';
  });
- if(S.busy)h+='<div class="ai-b a"><span class="ai-dots"><i></i><i></i><i></i></span></div>';
+ if(S.busy)h+='<div class="ai-b a"><span class="ai-dots"><i></i><i></i><i></i></span>'+(S.slow?'<div class="ai-slow">'+T("Mbola mikarakara… (mety hmaharitra kely noho ny mahazatra)","Je réfléchis encore… (un peu plus long que d\'habitude)")+'</div>':"")+'</div>';
  h+='</div>';
- if(S.err)h+='<div class="ai-er">'+E(S.err)+(S.draft?'<button onclick="BTAAI.retry()">'+T("Andramo indray","Réessayer")+'</button>':'')+'</div>';
+ if(S.err)h+=errBox();
  return h;
 }
 function composer(){
  const q=S.used!=null&&S.limit?'<div class="ai-q">'+T("Fampiasana androany","Aujourd'hui")+' : '+S.used+'/'+S.limit+'</div>':'';
  const att=S.attach?'<div class="ai-attchip">📎 '+E(S.attach.name)+' <button onclick="BTAAI.clearAttach()" aria-label="retirer">✕</button></div>':'';
- return q+modesHTML()+att+'<div class="ai-c"><button class="ai-att" onclick="BTAAI.pickFile()" '+(S.busy?"disabled":"")+' title="'+T("Rakitra / sary","Fichier / image")+'" aria-label="joindre">📎</button><button class="ai-mic'+(S.listening?" on":"")+'" onclick="BTAAI.mic()" '+(S.busy?"disabled":"")+' title="'+T("Feo","Micro")+'" aria-label="micro">🎤</button><textarea id="aiin" rows="1" maxlength="2000" placeholder="'+(S.mode==='chat'?T("Soraty eto ny fanontanianao...","Écrivez votre question..."):S.mode==='correct'?T("Apetraho eto ny valinao...","Collez votre réponse..."):T("Lohahevitra (tsy voatery)...","Sujet (facultatif)..."))+'" oninput="BTAAI.grow(this)" onkeydown="BTAAI.key(event)"></textarea><button onclick="BTAAI.send()" '+(S.busy?"disabled":"")+' aria-label="envoyer">➤</button></div>';
+ return q+modesHTML()+att+'<div class="ai-c"><button class="ai-att" onclick="BTAAI.pickFile()" '+(S.busy?"disabled":"")+' title="'+T("Rakitra / sary","Fichier / image")+'" aria-label="joindre">📎</button><button class="ai-mic'+(S.listening?" on":"")+'" onclick="BTAAI.mic()" '+(S.busy?"disabled":"")+' title="'+T("Feo","Micro")+'" aria-label="micro">🎤</button><textarea id="aiin" rows="1" maxlength="2000" placeholder="'+(S.mode==='chat'?T("Soraty eto...","Écrivez ici..."):S.mode==='correct'?T("Apetraho eto ny valinao...","Collez votre réponse..."):T("Lohahevitra (tsy voatery)...","Sujet (facultatif)..."))+'" oninput="BTAAI.grow(this)" onkeydown="BTAAI.key(event)"></textarea><button onclick="BTAAI.send()" '+(S.busy?"disabled":"")+' aria-label="envoyer">➤</button></div>';
 }
 function inner(){
- if(!B().enabled||!window.BTA_API)return head()+note(T("Mila ny mode cloud ny BTA AI (config.js).","BTA AI nécessite le mode cloud (config.js)."));
- if(!B().ai)return head()+note(T("Tsy mbola voalamina ny Worker BTA AI : ampidiro ny URL ao amin'ny config.js (ai).","Worker BTA AI non configuré : renseignez son URL dans config.js (clé ai)."));
+ if(!B().enabled||!window.BTA_API)return head()+note(T("Mila aterineto sy kaonty ny BTA AI. Midira amin'ny kaontinao.","BTA AI nécessite Internet et un compte connecté. Connectez-vous."));
+ if(!B().ai){const a=me()&&me().role==="admin";return head()+note(a?T("Tsy mbola voalamina ny Worker BTA AI : ampidiro ny URL ao amin'ny config.js (ai).","Worker BTA AI non configuré : renseignez son URL dans config.js (clé ai)."):'<b>🛠️ '+T("Mbola tsy vonona ny BTA AI","BTA AI n'est pas encore prêt")+'</b><br>'+T("Mikarakara azy ny administrateur.","L'administration le prépare."))}
  if(!S.conf)return head()+'<div class="ai-ms"><span class="ai-dots"><i></i><i></i><i></i></span></div>';
- if(S.conf.missing)return head()+note(T("Mbola tsy voaleha ny supabase/bta_ai.sql ao amin'ny Supabase.","supabase/bta_ai.sql n'a pas encore été exécuté dans Supabase."));
+ const adm=me()&&me().role==="admin";
+ if(S.conf.unreachable)return head()+note('<b>📡 '+T("Tsy azo ny serivisy izao","Service injoignable")+'</b><br>'+T("Hamarino ny aterineto avy eo tsindrio ny bokotra.","Vérifiez votre connexion puis touchez le bouton.")+'<br><button class="ai-nb" onclick="BTAAI.reload()">↻ '+T("Andramo indray","Réessayer")+'</button>');
+ if(S.conf.missing)return head()+note(adm?T("Mbola tsy voaleha ny supabase/bta_ai.sql ao amin'ny Supabase.","supabase/bta_ai.sql n'a pas encore été exécuté dans Supabase."):'<b>🛠️ '+T("Mbola tsy vonona ny BTA AI","BTA AI n'est pas encore prêt")+'</b><br>'+T("Mikarakara azy ny administrateur. Miverena tsy ho ela.","L'administration le prépare. Revenez bientôt."));
  if(S.conf.access==="admin"&&(!me()||me().role!=="admin"))return head()+note(T("Voatokana ho an'ny admin ny BTA AI amin'izao.","BTA AI est réservé aux administrateurs pour le moment."));
  if(S.conf.enabled===false)return head()+note(T("Vonoina vetivety ny BTA AI ataon'ny admin.","BTA AI est temporairement désactivé par l'administration."));
  return head()+doms()+(S.hist?histHTML():chatHTML()+composer());

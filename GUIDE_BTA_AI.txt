@@ -76,3 +76,13 @@ Rappel règles impératives respectées :
   fournisseur personnalisé sont DÉSACTIVÉS ; l'admin les active lui-même (confirmation « payant »).
   Sécurité : clés uniquement dans les secrets du Worker ; /admin réservé au rôle admin ; ai_providers et ai_provider_log lisibles par l'admin seulement
   (RLS) ; aucun contenu d'échange dans les journaux ; le Worker ne renvoie jamais le nom du fournisseur à l'app.
+
+
+=== ETAPE 7 (v75) : MODE GRATUIT SEULEMENT ===
+Ordre : 1) Supabase > SQL Editor : executer supabase/bta_ai_free.sql
+        2) Redeployer le Worker bta-ai (colle bta-ai-worker.js)
+        3) Termux : bash /sdcard/Download/deploy_v75.sh
+- Ireo AI payant (DeepSeek, Mistral, Grok, GPT, Claude) dia mode gratuit ihany: limite 50/andro + 500 token max.
+- OpenRouter: modely ":free" ihany. Raha misy hadisoana billing/credit dia mijanona 6 ora.
+- TSY HASINA carte bancaire na credit amin'ny provider rehetra.
+- Hadisoana: ny mpianatra mahita hafatra mahafinaritra (tsy misy anaran'IA).
