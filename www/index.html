@@ -104,6 +104,7 @@ input[type=text],input[type=password],input[type=date],input[type=email],select{
 .cpr{text-align:center;font-size:11px;color:var(--mut);padding:18px 12px 110px;line-height:1.6}.cpr.au2{position:fixed;left:0;right:0;bottom:8px;padding:0 12px;z-index:5}.cpr a{color:inherit;text-decoration:underline;cursor:pointer}
 #wel .cpr{position:absolute;left:0;right:0;bottom:10px;padding:0 12px;color:var(--mut)}
 #privm{position:fixed;inset:0;z-index:99998;background:rgba(0,0,0,.55);overflow:auto;padding:14px}#privm>div{max-width:640px;margin:0 auto;background:var(--card);color:var(--tx);border-radius:20px;padding:18px;font-size:13.5px;line-height:1.55}#privm h3{margin:0 0 8px}#privm b{display:block;margin-top:10px}
+.lsw{display:flex;gap:2px;padding:3px;border-radius:99px;background:rgba(128,128,128,.2);flex:none}.lsw button{border:0;background:transparent;color:var(--mut);font:700 12px system-ui;padding:7px 11px;border-radius:99px;cursor:pointer}.lsw button.on{background:var(--navy);color:#fff}
 </style><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><style id="resp">
 /* ===== RESPONSIVE v23 : téléphone, tablette, PC, paysage ===== */
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -1083,10 +1084,15 @@ const RICH={
 };
 let currentLesson=null;
 
+/* Langue du contenu d'apprentissage : MG/FR instantané dans une leçon, sans changer la langue de l'application.
+   Le choix s'annule tout seul si la langue de l'application change. */
+let LC=null,LCb=null;const lc=()=>{if(LC&&LCb!==L)LC=null;return LC||L};
+const lsw=()=>`<div class="lsw" role="group" aria-label="Fiteny / Langue"><button class="${lc()=="mg"?"on":""}" onclick="setLC('mg')">MG</button><button class="${lc()=="fr"?"on":""}" onclick="setLC('fr')">FR</button></div>`;
+function setLC(x){const m=$("#v"),y=[m?m.scrollTop:0,window.scrollY];LC=x;LCb=L;render();const m2=$("#v");if(m2)m2.scrollTop=y[0];window.scrollTo(0,y[1])}
 function detail(){
 if(!canAccessCourse(view,U))return advScr();
 const Q=QS(view),c=C[view];
-let h=`<div class="top"><button class="ib" onclick="currentLesson=null;go(tab)">‹</button><p><b>${c[0]}</b> · ${c[4]}/${c[3]} ${t().les}</p></div>`;
+let h=`<div class="top"><button class="ib" onclick="currentLesson=null;go(tab)">‹</button><p><b>${c[0]}</b> · ${c[4]}/${c[3]} ${T[lc()].les}</p>${lsw()}</div>`;
 
 // QUIZ mode
 if(qz&&qz.i<Q.length){
@@ -1096,24 +1102,24 @@ if(qz&&qz.i<Q.length){
   const pc=Math.round(qz.s/Q.length*100);
   if(pc>=70){
     done[view]=1;C[view][4]=C[view][3];save();
-    h+=`<div class="stat"><div><big>${pc}%</big><br>${F(L)?"Nahomby!":"Réussi !"}</div></div><h2>${t().cert}</h2><div class="cert"><img src="${LOGO}" alt=""><h3 style="margin:8px 0;color:var(--gold)">CERTIFICAT DE FIN DE FORMATION</h3><small style="color:var(--mut)">${F(L)?"Omena an'i":"Décerné à"}</small><p style="font-size:22px;font-weight:700;margin:4px 0">${U.n}</p><small>${c[0]}</small><br><small style="color:var(--mut)">${new Date().toLocaleDateString("fr-FR")} · Réf : BTA-${String(view+1).padStart(4,"0")}-2026</small><p style="font-size:12px;margin-top:10px">${SET.sign}<br><span style="color:var(--mut)">Créateur Formateur</span></p></div><div class="pill" onclick="window.print()"><span>PDF / Imprimer</span><span>⎙</span></div>`;
-  }else h+=`<div class="stat" style="background:var(--p)"><div><big>${pc}%</big><br>${F(L)?"Ilaina 70% farafahakeliny":"70 % minimum requis"}</div></div>`;
-  h+=`<div class="pill" onclick="delete QSC[view];qz={i:0,s:0};render()"><span>${F(L)?"Averina":"Recommencer"}</span><span>↻</span></div>`;
+    h+=`<div class="stat"><div><big>${pc}%</big><br>${F(lc())?"Nahomby!":"Réussi !"}</div></div><h2>${T[lc()].cert}</h2><div class="cert"><img src="${LOGO}" alt=""><h3 style="margin:8px 0;color:var(--gold)">CERTIFICAT DE FIN DE FORMATION</h3><small style="color:var(--mut)">${F(lc())?"Omena an'i":"Décerné à"}</small><p style="font-size:22px;font-weight:700;margin:4px 0">${U.n}</p><small>${c[0]}</small><br><small style="color:var(--mut)">${new Date().toLocaleDateString("fr-FR")} · Réf : BTA-${String(view+1).padStart(4,"0")}-2026</small><p style="font-size:12px;margin-top:10px">${SET.sign}<br><span style="color:var(--mut)">Créateur Formateur</span></p></div><div class="pill" onclick="window.print()"><span>PDF / Imprimer</span><span>⎙</span></div>`;
+  }else h+=`<div class="stat" style="background:var(--p)"><div><big>${pc}%</big><br>${F(lc())?"Ilaina 70% farafahakeliny":"70 % minimum requis"}</div></div>`;
+  h+=`<div class="pill" onclick="delete QSC[view];qz={i:0,s:0};render()"><span>${F(lc())?"Averina":"Recommencer"}</span><span>↻</span></div>`;
 }
 // LESSON DETAIL mode
 else if(currentLesson!==null && RICH[view] && RICH[view][currentLesson]){
-  const LSN0=RICH[view][currentLesson];const LSN=(L=="mg"&&window.MGL&&MGL[view]&&MGL[view][currentLesson])?{...LSN0,...MGL[view][currentLesson]}:LSN0;
+  const LSN0=RICH[view][currentLesson];const LSN=(lc()=="mg"&&window.MGL&&MGL[view]&&MGL[view][currentLesson])?{...LSN0,...MGL[view][currentLesson]}:LSN0;
   const total=RICH[view].length;
-  h+=`<div class="stat" style="background:var(--${c[2]});display:block;margin-bottom:14px"><b style="font-size:13px;opacity:.8">${F(L)?"Herinandro":"Semaine"} ${LSN.w} · ${currentLesson+1}/${total}</b><br><b style="font-size:17px">${LSN.t}</b></div>`;
+  h+=`<div class="stat" style="background:var(--${c[2]});display:block;margin-bottom:14px"><b style="font-size:13px;opacity:.8">${F(lc())?"Herinandro":"Semaine"} ${LSN.w} · ${currentLesson+1}/${total}</b><br><b style="font-size:17px">${LSN.t}</b></div>`;
   h+=`<div style="background:var(--card);border-radius:20px;padding:16px;margin-bottom:14px;line-height:1.55;font-size:14px">${LSN.c}</div>`;
-  h+=`<div style="background:var(--y);border-radius:20px;padding:14px;margin-bottom:14px"><b>📝 ${F(L)?"Fanazaran-tena":"Exercice pratique"}</b><br><span style="font-size:13.5px">${LSN.p}</span></div>`;
-  h+=`<div class="pill" onclick="openSim(view,'${LSN.simk||''}')"><span>⌨ ${F(L)?"Sokafy ny simulation / atelier":"Ouvrir la simulation / atelier"}</span><span>›››</span></div>`;
+  h+=`<div style="background:var(--y);border-radius:20px;padding:14px;margin-bottom:14px"><b>📝 ${F(lc())?"Fanazaran-tena":"Exercice pratique"}</b><br><span style="font-size:13.5px">${LSN.p}</span></div>`;
+  h+=`<div class="pill" onclick="openSim(view,'${LSN.simk||''}')"><span>⌨ ${F(lc())?"Sokafy ny simulation / atelier":"Ouvrir la simulation / atelier"}</span><span>›››</span></div>`;
   // Mark lesson done
   if(C[view][4]<=currentLesson){C[view][4]=currentLesson+1;save();}
   h+=`<div style="display:flex;gap:10px;margin-top:16px">`;
-  if(currentLesson>0) h+=`<div class="pill" style="flex:1;background:var(--card)" onclick="currentLesson--;render()"><span>‹ ${F(L)?"Teo aloha":"Précédent"}</span></div>`;
-  if(currentLesson<total-1) h+=`<div class="pill" style="flex:1" onclick="currentLesson++;render()"><span>${F(L)?"Manaraka":"Suivant"} ›</span></div>`;
-  else h+=`<div class="pill" style="flex:1" onclick="delete QSC[view];qz={i:0,s:0};currentLesson=null;render()"><span>${F(L)?"Hanao ny Quiz farany":"Passer au Quiz final"} ›</span></div>`;
+  if(currentLesson>0) h+=`<div class="pill" style="flex:1;background:var(--card)" onclick="currentLesson--;render()"><span>‹ ${F(lc())?"Teo aloha":"Précédent"}</span></div>`;
+  if(currentLesson<total-1) h+=`<div class="pill" style="flex:1" onclick="currentLesson++;render()"><span>${F(lc())?"Manaraka":"Suivant"} ›</span></div>`;
+  else h+=`<div class="pill" style="flex:1" onclick="delete QSC[view];qz={i:0,s:0};currentLesson=null;render()"><span>${F(lc())?"Hanao ny Quiz farany":"Passer au Quiz final"} ›</span></div>`;
   h+=`</div>`;
 }
 // COURSE OVERVIEW with rich lessons
@@ -1123,22 +1129,22 @@ else{
     const weeks={};
     RICH[view].forEach((lsn,i)=>{if(!weeks[lsn.w])weeks[lsn.w]=[];weeks[lsn.w].push({...lsn,idx:i});});
     Object.keys(weeks).sort((a,b)=>a-b).forEach(w=>{
-      h+=`<h2 style="margin-top:18px">${F(L)?"Herinandro":"Semaine"} ${w}</h2>`;
+      h+=`<h2 style="margin-top:18px">${F(lc())?"Herinandro":"Semaine"} ${w}</h2>`;
       weeks[w].forEach(lsn=>{
         const done=lsn.idx<c[4];
-        h+=`<div class="row" onclick="currentLesson=${lsn.idx};qz=null;render()" style="cursor:pointer"><div class="ic" style="background:var(--${done?"g":"b"})">${done?"✓":(lsn.idx+1)}</div><div><b style="font-size:14px">${(L=="mg"&&window.MGL&&MGL[view]&&MGL[view][lsn.idx])?MGL[view][lsn.idx].t:lsn.t}</b><small>${done?(F(L)?"Vita":"Terminé"):"~25-40 min"}</small></div></div>`;
+        h+=`<div class="row" onclick="currentLesson=${lsn.idx};qz=null;render()" style="cursor:pointer"><div class="ic" style="background:var(--${done?"g":"b"})">${done?"✓":(lsn.idx+1)}</div><div><b style="font-size:14px">${(lc()=="mg"&&window.MGL&&MGL[view]&&MGL[view][lsn.idx])?MGL[view][lsn.idx].t:lsn.t}</b><small>${done?(F(lc())?"Vita":"Terminé"):"~25-40 min"}</small></div></div>`;
       });
     });
   }else{
     // fallback generic for other modules (to be expanded later)
     const k=Math.round(c[4]/c[3]*6);
-    h+=`<h2>${t().les}</h2>`+LS.map((x,i)=>`<div class="row"><div class="ic" style="background:var(--${i<k?"g":"b"})">${i<k?"✓":i+1}</div><div><b>${x}</b><small>${i<k?t().done:"~15 min"}</small></div></div>`).join("");
+    h+=`<h2>${T[lc()].les}</h2>`+LS.map((x,i)=>`<div class="row"><div class="ic" style="background:var(--${i<k?"g":"b"})">${i<k?"✓":i+1}</div><div><b>${x}</b><small>${i<k?T[lc()].done:"~15 min"}</small></div></div>`).join("");
   }
-  h+=`<div class="pill" onclick="delete QSC[view];qz={i:0,s:0};currentLesson=null;render()"><span>🎯 ${F(L)?"Quiz farany":"Quiz final"} · ${Q.length} ${F(L)?"fanontaniana":"questions"}</span><span>›››</span></div>`;
+  h+=`<div class="pill" onclick="delete QSC[view];qz={i:0,s:0};currentLesson=null;render()"><span>🎯 ${F(lc())?"Quiz farany":"Quiz final"} · ${Q.length} ${F(lc())?"fanontaniana":"questions"}</span><span>›››</span></div>`;
 }
 $("#v").innerHTML=h;
 }
-const tq=x=>(L=="mg"&&window.MGQ&&MGQ[x])||x;function ans(j){const Q=QS(view);if(j==Q[qz.i][2])qz.s++;qz.i++;render()}
+const tq=x=>(lc()=="mg"&&window.MGQ&&MGQ[x])||x;function ans(j){const Q=QS(view);if(j==Q[qz.i][2])qz.s++;qz.i++;render()}
 const QB={
 0:[ // WORD — 24 questions
 ["Raccourci pour mettre en gras ?",["Ctrl+B","Ctrl+I","Ctrl+U"],0],

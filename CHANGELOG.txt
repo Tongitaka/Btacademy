@@ -193,3 +193,4 @@ v72 - Fusion BTA AI (V1 chat + Admin + V2 RAG/exercices, MG et FR) sur la v71 (l
 - Nouveaux : www/bta_ai.js, www/bta_ai_admin.js, supabase/bta_ai*.sql, cloudflare/ai/ (Worker bta-ai), GUIDE_BTA_AI.txt.
 - Ajouts minimes : index.html (icône, onglet BTA AI, rendu, section Admin, scripts), cloud.js (BTA_TOKEN), config.js (ai), sw.js (cache v74).
 v74: BTA AI multi-IA (Workers AI, Gemini, Groq, OpenRouter, DeepSeek, Mistral, Grok, GPT, Claude, personnalisé) + bascule automatique + onglet Admin « IA » (état, ordre, modèle, test) ; élèves ne voient pas l'IA utilisée. SQL: bta_ai_multi.sql · Worker bta-ai v2
+v80: bouton MG | FR dans chaque leçon, liste de leçons et quiz : changement de langue du contenu instantané (sans quitter la leçon, sans changer la langue de l'application) ; s'annule si la langue de l'application change. sw.js : cache v83
