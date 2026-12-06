@@ -15,6 +15,8 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - run: npm install
+      - name: Plugins natifs (enregistrer / partager / imprimer la carte)
+        run: npm install @capacitor/filesystem@^6.0.0 @capacitor/share@^6.0.0
       - run: npx cap add android
       - name: Firebase (google-services.json)
         env:

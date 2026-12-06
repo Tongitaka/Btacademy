@@ -236,7 +236,59 @@
   }
 
   function mobile() { return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) }
+  /* ---- APK (Capacitor) : le WebView Android ne sait ni télécharger un blob ni imprimer (window.print) ;
+     on écrit donc le fichier dans le cache de l'app puis on ouvre la feuille de partage Android (Enregistrer, Drive, WhatsApp, Imprimer…) ---- */
+  function isNative() { try { return !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()) } catch (e) { return false } }
+  function plug() { try { var P = window.Capacitor && Capacitor.Plugins; return P && P.Filesystem && P.Share ? P : null } catch (e) { return null } }
+  async function shareNative(b64, name) {
+    var P = plug(); if (!P) return false;
+    try {
+      var w = await P.Filesystem.writeFile({ path: name, data: b64, directory: "CACHE" });
+      await P.Share.share({ title: name, dialogTitle: name, files: [w.uri] });
+    } catch (e) { var m = String((e && e.message) || e); if (!/cancel|annul/i.test(m)) alert(T("Tsy lasa : ", "Échec : ") + m) }
+    return true;
+  }
+  function showImage(cv) {
+    var o = document.createElement("div");
+    o.style.cssText = "position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:12px";
+    o.innerHTML = '<img alt="" src="' + cv.toDataURL("image/png") + '" style="max-width:100%;max-height:68vh;border-radius:12px;background:#fff"><p style="color:#fff;text-align:center;font:14px system-ui;margin:0">' +
+      T("Tsy mbola azo atao eto amin'ity version ity ny fitahirizana/fanontana mivantana : alaivo sary ny efijery, ary havaozy ny application.", "Enregistrement/impression directs indisponibles dans cette version : faites une capture d'écran et mettez l'application à jour.") +
+      '</p><button style="border:0;border-radius:99px;padding:12px 26px;font:600 15px system-ui;background:#dba629;color:#111" onclick="this.parentNode.remove()">OK</button>';
+    document.body.appendChild(o);
+  }
+  function b64bytes(u) { var b = atob(u), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a }
+  function bytesB64(a) { var s = ""; for (var i = 0; i < a.length; i += 0x8000) s += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000)); return btoa(s) }
+  /* PDF A4 : carte à la taille réelle (85,6 x 54 mm) avec un trait de coupe + QR code (70 mm) */
+  function makePdf(cardCv, qrCv) {
+    var J1 = b64bytes(cardCv.toDataURL("image/jpeg", 0.95).split(",")[1]), J2 = b64bytes(qrCv.toDataURL("image/jpeg", 0.95).split(",")[1]);
+    var mm = 72 / 25.4, PW = 595.28, PH = 841.89, cw = 85.6 * mm, ch = 54 * mm, qw = 70 * mm, qh = qw * qrCv.height / qrCv.width;
+    var cx = (PW - cw) / 2, cy = PH - 30 * mm - ch, qx = (PW - qw) / 2, qy = cy - 22 * mm - qh;
+    var f = function (n) { return n.toFixed(2) };
+    var content = "q " + f(cw) + " 0 0 " + f(ch) + " " + f(cx) + " " + f(cy) + " cm /Im0 Do Q\n0.5 w 0.55 G " + f(cx) + " " + f(cy) + " " + f(cw) + " " + f(ch) + " re S\n" +
+      "q " + f(qw) + " 0 0 " + f(qh) + " " + f(qx) + " " + f(qy) + " cm /Im1 Do Q\n" +
+      "BT /F1 9 Tf 0.35 g " + f(cx) + " " + f(cy + ch + 12) + " Td (Brieville Tech Academy - Carte d'etudiant / Karatra mpianatra) Tj ET\n" +
+      "BT /F1 8 Tf 0.45 g " + f(cx) + " " + f(cy - 13) + " Td (Decoupez suivant le trait / Tapaho araka ny tsipika) Tj ET\n";
+    var chunks = [], off = [], pos = 0;
+    var enc = function (t) { var a = new Uint8Array(t.length); for (var i = 0; i < t.length; i++) a[i] = t.charCodeAt(i) & 255; return a };
+    var add = function (x) { var a = typeof x == "string" ? enc(x) : x; chunks.push(a); pos += a.length };
+    var obj = function (n, body, stream) { off[n] = pos; add(n + " 0 obj\n" + body); if (stream) { add("\nstream\n"); add(stream); add("\nendstream") } add("\nendobj\n") };
+    var img = function (n, cv, J) { obj(n, "<< /Type /XObject /Subtype /Image /Width " + cv.width + " /Height " + cv.height + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + J.length + " >>", J) };
+    var C = enc(content);
+    add("%PDF-1.4\n");
+    obj(1, "<< /Type /Catalog /Pages 2 0 R >>");
+    obj(2, "<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
+    obj(3, "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + PW + " " + PH + "] /Resources << /XObject << /Im0 5 0 R /Im1 6 0 R >> /Font << /F1 7 0 R >> >> /Contents 4 0 R >>");
+    obj(4, "<< /Length " + C.length + " >>", C);
+    img(5, cardCv, J1); img(6, qrCv, J2);
+    obj(7, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
+    var xr = pos; add("xref\n0 8\n0000000000 65535 f \n");
+    for (var n = 1; n <= 7; n++) add(("0000000000" + off[n]).slice(-10) + " 00000 n \n");
+    add("trailer\n<< /Size 8 /Root 1 0 R >>\nstartxref\n" + xr + "\n%%EOF\n");
+    var all = new Uint8Array(pos), p = 0; chunks.forEach(function (a) { all.set(a, p); p += a.length });
+    return bytesB64(all);
+  }
   async function saveCanvas(cv, name) {
+    if (isNative()) { if (!(await shareNative(cv.toDataURL("image/png").split(",")[1], name))) showImage(cv); return }
     var b = await new Promise(function (ok) { cv.toBlob(ok, "image/png") });
     if (!b) { alert(T("Tsy lasa ny sary.", "Échec de création de l'image.")); return }
     try {
@@ -256,6 +308,7 @@
   async function print() {
     var d = data(); if (!d) return;
     var cv = await drawCard(), qr = drawQR(); if (!cv || !qr) return;
+    if (isNative()) { if (!(await shareNative(makePdf(cv, qr), "Carte_" + d.id + ".pdf"))) showImage(cv); return }
     var box = document.getElementById("bta_card_pr");
     if (!box) { box = document.createElement("div"); box.id = "bta_card_pr"; document.body.appendChild(box) }
     box.innerHTML = '<div class="p1"><img class="c" alt="" src="' + cv.toDataURL("image/png") + '"></div>' +
