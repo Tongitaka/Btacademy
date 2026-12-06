@@ -28,7 +28,7 @@ document.head.appendChild(css);
 const AIURL=()=>(window.BTA_CLOUD&&BTA_CLOUD.ai)||"";
 async function wk(body){const tok=window.BTA_TOKEN&&window.BTA_TOKEN();if(!tok||!AIURL())throw new Error(T("Worker IA tsy voasoratra ao config.js","URL du Worker IA absente de config.js"));
  const r=await fetch(AIURL()+"/admin",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok},body:JSON.stringify(body)});
- const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||("HTTP "+r.status));return j}
+ const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error((j.error||("HTTP "+r.status))+(j.detail?" ["+j.detail+"]":""));return j}
 async function loadProv(){A.err="";try{A.prov=await wk({action:"status"})}catch(e){A.prov=null;A.err=T("Tsy azo ny Worker IA : ","Worker IA injoignable : ")+(e.message||"")+" — "+T("(nalefa ve ny worker v2 sy bta_ai_multi.sql?)","(Worker v2 déployé et bta_ai_multi.sql exécuté ?)")}
  try{A.plog=await api("/rest/v1/ai_provider_log?ok=eq.false&select=at,provider,error&order=id.desc&limit=12")||[]}catch(e){A.plog=[]}}
 async function loadConf(){try{const r=await api("/rest/v1/ai_settings?id=eq.1&select=*");A.conf=(r&&r[0])||null;A.err=A.conf?"":T("Mbola tsy voaleha ny bta_ai.sql.","bta_ai.sql non exécuté.")}catch(e){A.err=T("Tsy afaka namaky ny ai_settings (bta_ai.sql sy bta_ai_admin.sql voaleha ve?).","Lecture de ai_settings impossible (bta_ai.sql et bta_ai_admin.sql exécutés ?).")}}

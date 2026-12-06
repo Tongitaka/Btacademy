@@ -1,3 +1,4 @@
+v76 - BTA AI admin: aseho ny antony marina (detail) rehefa misy admin_error.
 v75 - BTA AI mode gratuit (daily_cap), hafatra hadisoana ho an'ny mpianatra, interface, fanamboarana splash.
 v73 - BTA AI V3 + V4 (sur v72, sans toucher aux cours/forum/auth/certificats)
  - V3 : microphone (Web Speech API), réponses audio (TTS 🔊), pièce jointe texte/image/PDF (extraction client, max 2 Mo).
