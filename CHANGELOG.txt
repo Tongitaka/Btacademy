@@ -1,3 +1,5 @@
+v79b - Etape 2 : Admin > « Scanner une carte (QR) » : caméra (BarcodeDetector), image du QR ou texte collé → affiche la carte (photo + infos) et vérifie l'élève dans la liste. sw.js cache → bta-v86.
+v80 - Karatra mpianatra / Carte d'étudiant : sary profil + anarana, fanampin'anarana, daty nahaterahana, fonenana, ID ao anaty QR code ; azo avoaka pirinty (karatra + QR irery) na tahirizina PNG. Rakitra vaovao : www/qr.js (QR hors-ligne, MIT), www/carte.js. Pejy Profil : andalana « Karatra mpianatra ». sw.js cache → bta-v85.
 v79 - Excel simulateur: fanitsiana 'Cannot set properties of null (A1)' rehefa miala/mihemotra ao amin'ny exercice.
 v78 - Excel simulateur: fanitsiana ny hadisoana 'e is not defined' rehefa mikasika ny exercice 1-10.
 v77 - Workers AI: modely vaovao (llama-3.1-8b-instruct-fast, fallback modely), fanitsiana hadisoana 'providers' ao amin'ny admin.
@@ -195,3 +197,5 @@ v72 - Fusion BTA AI (V1 chat + Admin + V2 RAG/exercices, MG et FR) sur la v71 (l
 v74: BTA AI multi-IA (Workers AI, Gemini, Groq, OpenRouter, DeepSeek, Mistral, Grok, GPT, Claude, personnalisé) + bascule automatique + onglet Admin « IA » (état, ordre, modèle, test) ; élèves ne voient pas l'IA utilisée. SQL: bta_ai_multi.sql · Worker bta-ai v2
 v80: bouton MG | FR dans chaque leçon, liste de leçons et quiz : changement de langue du contenu instantané (sans quitter la leçon, sans changer la langue de l'application) ; s'annule si la langue de l'application change. sw.js : cache v83
 v81: langue par défaut de l'application = français (FR) ; l'apprenant peut passer en MG (accueil, connexion, profil) et son choix est mémorisé (bta_lang). sw.js : cache v84
+v793: carte d'étudiant : la date de naissance et la ville/Fonenana saisies sur la carte sont enregistrées dans Supabase (profiles.dob, profiles.ville) avec nouvel essai automatique ; supabase/profile_dob_ville.sql (colonnes + récupération depuis l'inscription). sw.js : cache v87
+v794: scan QR de la carte : décodeur jsQR (www/jsQR.js, Apache-2.0) en secours quand BarcodeDetector n'existe pas -> caméra et image de la galerie fonctionnent sur tous les appareils. sw.js : cache v88
