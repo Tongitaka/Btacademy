@@ -1696,7 +1696,7 @@ const XE=[
 const xlOk=(e)=>e.req.map(([c,v])=>{const got=ev(c);const hasF=((SHX[c]||"")[0]=="=");if(typeof v==="string")return hasF&&String(got)===v;return hasF&&Math.abs(+got-v)<1e-6});
 function xlR(){const e=XE[XI],ok=xlOk(e);if(ok.every(Boolean)){XD[XI]=1;try{localStorage.setItem("bta_xl",JSON.stringify(XD))}catch(x){}}
 return e.req.map((r,i)=>(ok[i]?"✓ ":"○ ")+r[0]+" doit valoir "+r[1]+" (avec une formule)").join("<br>")+(ok.every(Boolean)?"<br><b>🎉 Exercice réussi !</b>":"")}
-function xlUp(k,v){SHX[k]=v.trim();$("#xs").innerHTML=shHTML("xlUp");$("#xr").innerHTML=xlR()}
+function xlUp(k,v){if(typeof XI==="undefined"||XI===null||!SHX||!$("#xs"))return;SHX[k]=v.trim();$("#xs").innerHTML=shHTML("xlUp");const r=$("#xr");if(r)r.innerHTML=xlR()}
 SIMS.xl=["Excel 2019 — Simulateur",()=>{
 if(typeof XI==="undefined"||XI===null){
   return `<p style="font-size:13px;color:var(--mut);margin-bottom:10px">${Object.keys(XD||{}).length}/${(XE||[]).length} exercices réussis</p>`
@@ -1736,7 +1736,7 @@ return `<div class="pill" style="background:var(--card);margin:0 0 10px" onclick
 </div>
 <div id="xs">${shHTML("xlUp")}</div>
 <div class="stat" style="background:var(--g);display:block;margin-top:12px;font-size:14px;line-height:1.6" id="xr">${xlR()}</div>`}];
-function xlUpFree(k,v){if(!SHX)SHX={};SHX[k]=v.trim();$("#xs").innerHTML=shHTML("xlUpFree");const z=$("#xlZone");if(z)z.textContent=k;const fx=$("#xlFx");if(fx)fx.value=v.trim()}
+function xlUpFree(k,v){if(!$("#xs"))return;if(!SHX)SHX={};SHX[k]=v.trim();$("#xs").innerHTML=shHTML("xlUpFree");const z=$("#xlZone");if(z)z.textContent=k;const fx=$("#xlFx");if(fx)fx.value=v.trim()}
 function xlQuick(fn){const k=($("#xlZone")&&$("#xlZone").textContent)||"B1";const map={SOMME:"=SOMME(A1:A4)",MOYENNE:"=MOYENNE(A1:A4)",MAX:"=MAX(A1:A4)",MIN:"=MIN(A1:A4)",SI:'=SI(A1>=10;"Oui";"Non")'};const f=map[fn]||"=";if(typeof XI!=="undefined"&&XI!==null){xlUp(k,f)}else{xlUpFree(k,f)}}
 const OS={0:"word",1:"xl",2:"ppt",4:"net",9:"win",3:"ph",5:"pw",6:"code",7:"ohm",8:"pc"};
 const WIN_S=[

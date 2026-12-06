@@ -1,3 +1,4 @@
+v79 - Excel simulateur: fanitsiana 'Cannot set properties of null (A1)' rehefa miala/mihemotra ao amin'ny exercice.
 v78 - Excel simulateur: fanitsiana ny hadisoana 'e is not defined' rehefa mikasika ny exercice 1-10.
 v77 - Workers AI: modely vaovao (llama-3.1-8b-instruct-fast, fallback modely), fanitsiana hadisoana 'providers' ao amin'ny admin.
 v76 - BTA AI admin: aseho ny antony marina (detail) rehefa misy admin_error.
