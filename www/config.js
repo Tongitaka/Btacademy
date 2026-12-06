@@ -5,4 +5,5 @@ window.BTA_CLOUD={enabled:true,
  vapid:"BHyZJFPNB_385ksLsgUgrVoWmYNvhPYCJwwX4-RMoiQP5bny6dWSSkGkDIJfFtmkJxt8EDRXvqUJwWpDFyEgqWs",
  url:"https://iupmrukcozcilbetywwx.supabase.co",
  key:"sb_publishable__SI-g7TqgF44Oa42ieFgOA_OeXrvJaA",
- files:"https://bta-media.tongitakavolasoambola.workers.dev"};
+ files:"https://bta-media.tongitakavolasoambola.workers.dev",
+ ai:"https://bta-ai.tongitakavolasoambola.workers.dev"};
