@@ -6,7 +6,7 @@
 //           MISTRAL_API_KEY · XAI_API_KEY · OPENAI_API_KEY · ANTHROPIC_API_KEY · AI_API_KEY + AI_BASE_URL (fournisseur personnalisé)
 // Les élèves ne voient jamais quel fournisseur répond ; l'admin le voit dans Admin > BTA AI > IA (route /admin).
 
-const MODELES_GRATUITS = ["@cf/meta/llama-3.1-8b-instruct", "@cf/meta/llama-3.2-3b-instruct"];
+const MODELES_GRATUITS = ["@cf/meta/llama-3.1-8b-instruct-fast", "@cf/meta/llama-3.2-3b-instruct", "@cf/zai-org/glm-4.7-flash"];
 
 const DOMAINES = {
   auto: "",
@@ -243,9 +243,12 @@ async function appeler(env, id, model, s, messages, maxTok) {
   if (r.kind === "cf") {
     const permis = env.ALLOWED_MODELS ? String(env.ALLOWED_MODELS).split(",").map(x => x.trim()).filter(Boolean) : MODELES_GRATUITS;
     const m = permis.includes(model) ? model : permis[0];
-    let o;
-    try { o = await delai(env.AI.run(m, { messages, max_tokens: mt, temperature: 0.4 }), TIMEOUT_MS); }
-    catch (e) { throw perr(id, 0, e && e.message); }
+    let o, le;
+    for (const mm of [m].concat(permis.filter(x => x !== m))) {
+      try { o = await delai(env.AI.run(mm, { messages, max_tokens: mt, temperature: 0.4 }), TIMEOUT_MS); le = null; break; }
+      catch (e) { le = e; if (!/deprecat|not found|no such model|5028|7000|unknown model/i.test(String((e && e.message) || ""))) break; }
+    }
+    if (le) throw perr(id, 0, le && le.message);
     const t = o && (o.response || (o.choices && o.choices[0] && o.choices[0].message && o.choices[0].message.content));
     if (!t) throw perr(id, 200, "empty");
     return t;

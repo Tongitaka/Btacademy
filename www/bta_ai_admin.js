@@ -128,6 +128,7 @@ const hh=t=>{try{return new Date(t).toLocaleTimeString([], {hour:"2-digit",minut
 const lbl=p=>({off:T("Voatsipika","Désactivé"),nokey:T("Tsy misy fanalahidy","Clé absente"),cool:T("Miala sasatra","En pause"),cap:T("Tratra ny fetra androany","Plafond du jour atteint"),paidmodel:T("Modely tsy maimaim-poana","Modèle non gratuit"),ok:T("Vonona","Disponible")}[p.state]);
 function iaHTML(){
  const P=A.prov;if(!P)return A.err?"":'<small style="color:var(--mut)">…</small>';
+ if(!P.providers)return '';
  const act=P.providers.find(x=>x.id===P.active);
  const hero=act?'<div class="hero ok">🟢 '+T("IA miasa izao : ","IA active maintenant : ")+'<b>'+E(act.label)+'</b><small style="font-weight:400">'+E(act.model||"")+" · "+(P.fallback?T("fallback ho azy mandeha","bascule auto activée"):T("fallback voatsipika","bascule auto désactivée"))+'</small></div>'
   :'<div class="hero er">🔴 '+T("Tsy misy IA vonona ! Ampidiro fanalahidy na ampandehano ny fournisseur.","Aucune IA disponible ! Ajoutez une clé ou activez un fournisseur.")+'</div>';
@@ -148,9 +149,9 @@ const dayStr=()=>day(0);
 async function patchProv(id,o){await api("/rest/v1/ai_providers?id=eq."+id,{method:"PATCH",body:JSON.stringify(Object.assign({},o,{updated_at:new Date().toISOString()}))})}
 A.rl=async function(){A.prov=null;A.msg="";await ensure()};
 A.pmodel=async function(id){const v=document.getElementById("pm_"+id).value.trim();A.msg="";A.err="";try{await patchProv(id,{model:v});A.msg="✓ "+T("Voatahiry","Enregistré")}catch(e){A.err=e.message}A.prov=null;await ensure()};
-A.ptoggle=async function(id,on){const p=A.prov.providers.find(x=>x.id===id);
+A.ptoggle=async function(id,on){if(!A.prov)return;
  A.msg="";A.err="";try{await patchProv(id,{enabled:!!on})}catch(e){A.err=e.message}A.prov=null;await ensure()};
-A.pmove=async function(id,d){const L=A.prov.providers,i=L.findIndex(x=>x.id===id),j=i+d;if(j<0||j>=L.length)return;
+A.pmove=async function(id,d){if(!A.prov)return;const L=A.prov.providers,i=L.findIndex(x=>x.id===id),j=i+d;if(j<0||j>=L.length)return;
  const a=L[i],b=L[j];let pa=a.priority,pb=b.priority;if(pa===pb)pb=pa+(d>0?1:-1);
  try{await patchProv(a.id,{priority:pb});await patchProv(b.id,{priority:pa})}catch(e){A.err=e.message}A.prov=null;await ensure()};
 A.pcap=async function(id){const v=parseInt(document.getElementById("pc_"+id).value,10);A.msg="";A.err="";if(!Number.isInteger(v)||v<0||v>100000){A.err=T("Isa tsy mety.","Valeur invalide.")}else{try{await patchProv(id,{daily_cap:v});A.msg="✓ "+T("Voatahiry","Enregistré")}catch(e){A.err=e.message}}A.prov=null;await ensure()};

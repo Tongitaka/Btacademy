@@ -1,3 +1,4 @@
+v77 - Workers AI: modely vaovao (llama-3.1-8b-instruct-fast, fallback modely), fanitsiana hadisoana 'providers' ao amin'ny admin.
 v76 - BTA AI admin: aseho ny antony marina (detail) rehefa misy admin_error.
 v75 - BTA AI mode gratuit (daily_cap), hafatra hadisoana ho an'ny mpianatra, interface, fanamboarana splash.
 v73 - BTA AI V3 + V4 (sur v72, sans toucher aux cours/forum/auth/certificats)

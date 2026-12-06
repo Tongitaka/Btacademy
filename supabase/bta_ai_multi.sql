@@ -27,7 +27,7 @@ create table if not exists public.ai_providers (
 -- Valeurs par défaut : seuls les fournisseurs à offre GRATUITE sont activés. Les payants restent
 -- désactivés tant que l'administrateur ne les active pas lui-même (aucun coût automatique).
 insert into public.ai_providers (id, label, enabled, priority, model) values
-  ('workers-ai', 'Cloudflare Workers AI', true,  10, '@cf/meta/llama-3.1-8b-instruct'),
+  ('workers-ai', 'Cloudflare Workers AI', true,  10, '@cf/meta/llama-3.1-8b-instruct-fast'),
   ('gemini',     'Google Gemini',         true,  20, 'gemini-2.5-flash'),
   ('groq',       'Groq (Llama)',          true,  30, 'llama-3.3-70b-versatile'),
   ('openrouter', 'OpenRouter (gratuit)',  true,  40, 'meta-llama/llama-3.3-70b-instruct:free'),
