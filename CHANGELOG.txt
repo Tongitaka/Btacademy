@@ -1,3 +1,4 @@
+v796 - Karatra: nesorina ny pirinty PDF sy ny tahirizo karatra; ny QR code (PNG) ihany no tahirizina (APK: Share, raha tsy mety: sary feno efijery).
 v79b - Etape 2 : Admin > « Scanner une carte (QR) » : caméra (BarcodeDetector), image du QR ou texte collé → affiche la carte (photo + infos) et vérifie l'élève dans la liste. sw.js cache → bta-v86.
 v80 - Karatra mpianatra / Carte d'étudiant : sary profil + anarana, fanampin'anarana, daty nahaterahana, fonenana, ID ao anaty QR code ; azo avoaka pirinty (karatra + QR irery) na tahirizina PNG. Rakitra vaovao : www/qr.js (QR hors-ligne, MIT), www/carte.js. Pejy Profil : andalana « Karatra mpianatra ». sw.js cache → bta-v85.
 v79 - Excel simulateur: fanitsiana 'Cannot set properties of null (A1)' rehefa miala/mihemotra ao amin'ny exercice.
