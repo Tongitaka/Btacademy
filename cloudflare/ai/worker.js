@@ -388,3 +388,4 @@ async function adminAction(env, a) {
   const active = (list.find(x => x.state === "ok") || {}).id || null;
   return { providers: list, active, fallback: !(st[0] && st[0].fallback === false), service_enabled: !(st[0] && st[0].enabled === false) };
 }
+// deploy
