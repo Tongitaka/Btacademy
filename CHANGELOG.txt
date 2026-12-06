@@ -1,3 +1,9 @@
+v73 - BTA AI V3 + V4 (sur v72, sans toucher aux cours/forum/auth/certificats)
+ - V3 : microphone (Web Speech API), réponses audio (TTS 🔊), pièce jointe texte/image/PDF (extraction client, max 2 Mo).
+ - V4 : suggestion de parcours selon progression existante et domaine sélectionné.
+ - GUIDE_BTA_AI.txt : étapes 4 et 5. sw.js cache → bta-v75.
+ - Fichiers modifiés uniquement : www/bta_ai.js, www/sw.js, GUIDE_BTA_AI.txt. Worker et SQL inchangés.
+
 v53 - Copyright « © BTA by Tongitakavolasoa Bernard 2026 » en bas de : connexion, inscription, accueil uniquement (texte non cliquable, lien confidentialité retiré du pied de page).
 v54 - GitHub Releases : chaque build publie BTA.apk dans l'onglet Releases (tag v1.0.<n>).
 v53 - Copyright « © BTA by Tongitakavolasoa Bernard 2026 » en bas de l'app, de la connexion, de l'inscription et de l'écran d'accueil ; fenêtre « Confidentialité » (FR/MG) pour la fiche APKPure.
@@ -160,3 +166,25 @@ v49 - MP, sary profil, loko bars
 - Photo de profil : envoyée directement sur Cloudflare R2 (plus de base64 dans Supabase, plus de repli silencieux) ; l'ancienne photo est supprimée de R2 ; les anciennes photos base64 sont migrées automatiquement à la connexion.
 - Barre d'état et barre de navigation du téléphone = couleur de l'application (change avec le thème). APK : plugins @capacitor/status-bar et @capgo/capacitor-navigation-bar (npm install + npx cap sync android + nouveau build).
 v53: © BTA by Tongitakavolasoa Bernard 2026 + lien Confidentialité (FR, sans nom de service) seulement sur connexion/inscription/accueil; privacy.html (docs/ pour GitHub Pages); APKPURE.txt
+v54: module Word — 44 lesona adika amin'ny teny malagasy ofisialy (www/lessons_mg.js); FR sy simulateur tsy nisy niova
+v55: module Excel — 42 lesona adika amin'ny teny malagasy (www/lessons_mg.js)
+v56: module PowerPoint — 45 lesona adika amin'ny teny malagasy (www/lessons_mg.js)
+v57: module Internet/Web — 42 lesona adika amin'ny teny malagasy
+v58: module Réseau — 42 lesona adika amin'ny teny malagasy
+v59: module Cybersécurité — 42 lesona adika amin'ny teny malagasy
+v60: module Programmation — 42 lesona adika amin'ny teny malagasy
+v61: module Électronique — 42 lesona adika amin'ny teny malagasy
+v62: module PC Assembly 44 lesona MG + lesona vaovao 43-44 Windows 10 clé USB A→Z (MG/FR) + simulateur
+v63: module Windows & Android — 42 lesona adika amin'ny teny malagasy (module farany)
+v64: quiz Word amin'ny teny malagasy (rafitra quiz_mg.js)
+v65: quiz Excel amin'ny teny malagasy
+v66: quiz PowerPoint amin'ny teny malagasy
+v67: quiz Internet/Web amin'ny teny malagasy
+v68: quiz Réseau amin'ny teny malagasy
+v69: quiz Cybersécurité amin'ny teny malagasy
+v70: quiz Programmation amin'ny teny malagasy
+v71: quiz Électronique, Maintenance PC, Windows & Android amin'ny teny malagasy (40 fanontaniana isaky ny module, ao anatin'izany Windows 10 USB)
+v72 - Fusion BTA AI (V1 chat + Admin + V2 RAG/exercices, MG et FR) sur la v71 (leçons et quiz MG complets inchangés).
+- Nouveaux : www/bta_ai.js, www/bta_ai_admin.js, supabase/bta_ai*.sql, cloudflare/ai/ (Worker bta-ai), GUIDE_BTA_AI.txt.
+- Ajouts minimes : index.html (icône, onglet BTA AI, rendu, section Admin, scripts), cloud.js (BTA_TOKEN), config.js (ai), sw.js (cache v74).
+v74: BTA AI multi-IA (Workers AI, Gemini, Groq, OpenRouter, DeepSeek, Mistral, Grok, GPT, Claude, personnalisé) + bascule automatique + onglet Admin « IA » (état, ordre, modèle, test) ; élèves ne voient pas l'IA utilisée. SQL: bta_ai_multi.sql · Worker bta-ai v2

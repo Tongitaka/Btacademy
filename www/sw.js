@@ -1,4 +1,4 @@
-const N="bta-v54",A=["index.html","certgen.js","privacy.html","certgen_tpl.js","fonts/great-vibes-latin-400-normal.woff2","fonts/montserrat-latin-500-normal.woff2","fonts/montserrat-latin-600-normal.woff2","forum.js","cloud.js","config.js","manifest.json","logo.jpg","icon-192.png","icon-512.png"];
+const N="bta-v76",A=["index.html","certgen.js","lessons_mg.js","quiz_mg.js","privacy.html","certgen_tpl.js","fonts/great-vibes-latin-400-normal.woff2","fonts/montserrat-latin-500-normal.woff2","fonts/montserrat-latin-600-normal.woff2","forum.js","bta_ai.js","bta_ai_admin.js","cloud.js","config.js","manifest.json","logo.jpg","icon-192.png","icon-512.png"];
 self.addEventListener("install",e=>{self.skipWaiting();e.waitUntil(caches.open(N).then(c=>c.addAll(A)))});
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==N).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener("fetch",e=>{const u=new URL(e.request.url);if(e.request.method!=="GET"||u.origin!==location.origin)return;

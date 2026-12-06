@@ -5,7 +5,7 @@ let RT=null;
 async function refreshTok(){if(!RT)throw new Error("session expirée");const r=await fetch(B.url+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{apikey:B.key,"Content-Type":"application/json"},body:JSON.stringify({refresh_token:RT})});const j=await r.json();if(!r.ok)throw new Error(j.msg||j.error_description||"session expirée");keep(j)}
 const api=async(p,o={})=>{const r=await fetch(B.url+p,{...o,headers:{apikey:B.key,"Content-Type":"application/json",Authorization:"Bearer "+(TOK||B.key),...(o.headers||{})}});const t=await r.text();let j;try{j=t?JSON.parse(t):null}catch(e){j=t}
 if(!r.ok){if((r.status===401||(j&&/jwt/i.test(j.message||"")))&&!o._r&&RT&&!p.startsWith("/auth/")){await refreshTok();return api(p,{...o,_r:1})}throw new Error((j&&(j.msg||j.message||j.error_description||j.error))||("HTTP "+r.status))}return j};
-window.BTA_API=api;
+window.BTA_API=api;window.BTA_TOKEN=()=>TOK;
 const msg=e=>/database error|duplicate|already|registered/i.test(e.message)?(F(L)?"Efa nampiasaina ny laharana/référence/email.":"Numéro, référence ou email déjà utilisé."):/invalid login/i.test(e.message)?(F(L)?"Diso ny angona.":"Identifiants incorrects."):e.message;
 const map=r=>({...r,n:(r.pre||"")+" "+(r.nom||""),p:r.tel||r.email,advRef:r.adv_ref,adv:r.adv?1:(r.adv_ref?0:undefined),maintReq:r.maint_req?1:0,maintOk:r.maint_ok?1:undefined,dn:r.dn||{},P:r.prog&&r.prog.length?r.prog:undefined});
 const keep=s=>{TOK=s.access_token;RT=s.refresh_token;localStorage.setItem("bta_sess",JSON.stringify({refresh_token:s.refresh_token}))};

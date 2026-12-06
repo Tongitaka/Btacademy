@@ -1,0 +1,15 @@
+OÙ OBTENIR LES CLÉS IA (à mettre UNIQUEMENT dans les secrets du Worker bta-ai, jamais dans l'app ni GitHub)
+Nom du secret            Fournisseur                 Offre gratuite ?   Où créer la clé
+GEMINI_API_KEY           Google Gemini               oui (limites)      aistudio.google.com > Get API key
+GROQ_API_KEY             Groq (Llama 3.3)            oui (limites)      console.groq.com > API Keys
+OPENROUTER_API_KEY       OpenRouter (modèles :free)  oui (limites)      openrouter.ai > Keys
+DEEPSEEK_API_KEY         DeepSeek                    non (très bon marché)  platform.deepseek.com
+MISTRAL_API_KEY          Mistral                     essai gratuit      console.mistral.ai
+XAI_API_KEY              xAI Grok                    non                console.x.ai
+OPENAI_API_KEY           OpenAI GPT                  non                platform.openai.com
+ANTHROPIC_API_KEY        Anthropic Claude            non                console.anthropic.com
+AI_API_KEY + AI_BASE_URL fournisseur personnalisé    selon le service   (API compatible OpenAI, ex. https://api.exemple.com/v1)
+
+Ajout dans Cloudflare : Workers & Pages > bta-ai > Settings > Variables and Secrets > Add > Type « Secret » > Deploy.
+Conseil : commencez avec Gemini + Groq + OpenRouter (gratuits) ; Workers AI sert de dernier recours gratuit.
+Les noms de modèles se changent dans l'app (Admin > BTA AI > IA) sans redéployer. Vérifiez chez le fournisseur le nom exact du modèle gratuit.

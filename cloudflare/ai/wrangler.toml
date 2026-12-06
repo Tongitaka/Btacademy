@@ -1,0 +1,26 @@
+name = "bta-ai"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+# Workers AI (offre gratuite) — le binding doit s'appeler AI
+[ai]
+binding = "AI"
+
+[vars]
+SUPABASE_URL = "https://iupmrukcozcilbetywwx.supabase.co"
+SUPABASE_KEY = "sb_publishable__SI-g7TqgF44Oa42ieFgOA_OeXrvJaA"
+ALLOWED_ORIGIN = "*"   # remplacez par l'URL de votre site une fois en ligne
+# Optionnel : liste des modèles Workers AI autorisés (sinon : llama-3.1-8b et llama-3.2-3b, gratuits)
+# ALLOWED_MODELS = "@cf/meta/llama-3.1-8b-instruct,@cf/meta/llama-3.2-3b-instruct"
+
+# SECRETS (jamais ici) — ajoutez seulement ceux des fournisseurs que vous voulez utiliser :
+#   wrangler secret put SUPABASE_SERVICE_KEY   (obligatoire : clé secrète Supabase)
+#   wrangler secret put GEMINI_API_KEY         (Google AI Studio — offre gratuite)
+#   wrangler secret put GROQ_API_KEY           (Groq — offre gratuite)
+#   wrangler secret put OPENROUTER_API_KEY     (OpenRouter — modèles ":free")
+#   wrangler secret put DEEPSEEK_API_KEY       (payant, très bon marché)
+#   wrangler secret put MISTRAL_API_KEY
+#   wrangler secret put XAI_API_KEY            (Grok)
+#   wrangler secret put OPENAI_API_KEY         (GPT, payant)
+#   wrangler secret put ANTHROPIC_API_KEY      (Claude, payant)
+#   wrangler secret put AI_API_KEY + AI_BASE_URL   (fournisseur personnalisé compatible OpenAI)

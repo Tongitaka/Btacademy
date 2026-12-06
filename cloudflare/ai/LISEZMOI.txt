@@ -1,0 +1,9 @@
+Worker "bta-ai" v2 : backend IA de BTA AI (multi-fournisseurs + bascule automatique)
+1) cd cloudflare/ai
+2) wrangler deploy                       -> https://bta-ai.<compte>.workers.dev
+3) wrangler secret put SUPABASE_SERVICE_KEY        (obligatoire)
+4) Ajouter les clés des fournisseurs voulus (voir wrangler.toml) : GEMINI_API_KEY, GROQ_API_KEY, OPENROUTER_API_KEY...
+   Un fournisseur sans clé est simplement ignoré. Workers AI marche sans clé (binding AI).
+Alternative sans terminal : Dashboard Cloudflare > Workers > bta-ai > Settings > Variables and Secrets > Add (type Secret).
+Test : https://bta-ai.<compte>.workers.dev/health  ->  {"ok":true,"service":"bta-ai","v":2}
+Les élèves ne voient jamais le fournisseur ; l'admin voit l'état dans l'app : Admin > BTA AI > IA.

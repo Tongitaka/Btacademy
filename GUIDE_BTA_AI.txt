@@ -1,0 +1,78 @@
+BTA AI — Étape 1 (V1) : chat intelligent, MG/FR, historique, quotas
+====================================================================
+Ordre de mise en service (rien d'existant n'est supprimé ni réinitialisé) :
+
+1) SUPABASE : SQL Editor > coller et exécuter  supabase/bta_ai.sql
+   (crée ai_settings, ai_conversations, ai_messages, ai_usage, ai_knowledge + RLS ; idempotent).
+2) CLOUDFLARE : déployer le Worker  cloudflare/ai  (voir cloudflare/ai/LISEZMOI.txt)
+   - binding Workers AI nommé  AI
+   - secret  SUPABASE_SERVICE_KEY  (clé SECRÈTE Supabase : Settings > API). Jamais dans l'app.
+   - test : <URL>/health  ->  {"ok":true,"service":"bta-ai","v":1}
+3) www/config.js : vérifier la clé  ai:"https://bta-ai.<compte>.workers.dev"  (à corriger si votre URL diffère).
+4) GitHub : pousser le dépôt (le workflow APK est inchangé) puis tester Web + APK.
+
+Réglages (table ai_settings, ligne id=1, modifiables dans Supabase > Table Editor) :
+  enabled (true/false) · model · daily_limit_student (30) · daily_limit_admin (200)
+  max_history (10) · max_tokens (700) · instructions (consignes pédagogiques ajoutées au prompt)
+  La section Admin de l'app viendra à l'étape suivante.
+
+Coûts : seuls les modèles de la liste gratuite du Worker sont utilisés. Aucun fournisseur payant
+n'est activé sans que vous ajoutiez vous-même les secrets AI_API_KEY / AI_BASE_URL et provider='openai-compatible'.
+
+Sécurité : clés uniquement dans les secrets du Worker ; RLS (chacun ne voit que ses discussions) ;
+messages écrits seulement par le Worker ; quota + anti-rafale (1,5 s) en base ; prompt système
+non modifiable par l'utilisateur ; texte affiché échappé (pas d'injection HTML).
+
+Variables d'environnement : SUPABASE_URL, SUPABASE_KEY, ALLOWED_ORIGIN, ALLOWED_MODELS (option),
+  secrets SUPABASE_SERVICE_KEY, AI_API_KEY (option), AI_BASE_URL (option).
+Sauvegarde : avant d'exécuter le SQL, exporter la base (Supabase > Database > Backups) ; le dépôt v61 reste intact.
+
+ÉTAPE 2 — Administration (v63)
+  - Exécuter supabase/bta_ai_admin.sql (après bta_ai.sql) ; redéployer le Worker cloudflare/ai (nouveau réglage d'accès).
+  - Dans l'app : Admin > BTA AI (Réglages · Statistiques · Sources · Erreurs). Les clés API restent uniquement dans les secrets du Worker.
+  - Statistiques = nombre de requêtes (aucun contenu d'échange n'est lu par l'admin).
+
+ÉTAPE 3 — V2 : cours existants + RAG + exercices/corrections, en malgache ET en français (v64)
+  1) Supabase : exécuter supabase/bta_ai_v2.sql (après bta_ai.sql et bta_ai_admin.sql).
+  2) Redéployer le Worker cloudflare/ai.
+  3) Dans l'app : Admin > BTA AI > Sources > « Importer tous les cours (MG + FR) » (766 leçons, sans doublons ; réexécutable).
+     Les leçons importées sont validées d'office ; le RAG n'utilise que les sources validées (vous pouvez en retirer).
+  4) Réglages RAG (Admin > BTA AI > Réglages) : activer/désactiver, nombre d'extraits (1-6).
+  Fonctionnement : la question est analysée, les leçons pertinentes (MG et FR) sont retrouvées, leurs extraits sont donnés à l'IA
+  avec la consigne de citer le module et la leçon ; s'il n'y a rien, l'IA doit le dire et ne rien inventer.
+  Sous la réponse : boutons 📚 qui ouvrent la leçon. Modes : Exercice, Quiz, Correction, Parcours.
+  Note : si vous modifiez un cours dans l'app, relancez l'import pour mettre l'IA à jour.
+
+ÉTAPE 4 — V3 : assistance multimédia (voix + fichiers) (v73+)
+  Aucun SQL ni redéploiement Worker obligatoire.
+  - Microphone 🎤 : Web Speech API (Chrome / Android / Edge). Le texte reconnu est placé dans le champ de saisie.
+  - Réponses audio 🔊 : bouton sous chaque réponse de l'assistant (Speech Synthesis). Voix française par défaut.
+  - Pièce jointe 📎 : image, PDF ou fichier texte (max 2 Mo). Le contenu texte (ou une description) est ajouté au message envoyé au Worker. L'analyse d'image/PDF complète dépend des capacités du modèle (Workers AI texte par défaut).
+  Compatible Web et APK (Capacitor WebView) lorsque le navigateur sous-jacent autorise le micro.
+
+ÉTAPE 5 — V4 : suggestions de parcours (v73+)
+  - Sur l'écran d'accueil du chat, une suggestion « Parcours suivant » s'affiche selon le domaine sélectionné et la progression de l'apprenant (données PROGRESS / COURSES déjà présentes).
+  - Aucune table supplémentaire. Ne lit que les données de progression existantes côté client.
+  - Les statistiques d'utilisation restent dans Admin > BTA AI (ai_usage).
+
+Rappel règles impératives respectées :
+  - Module indépendant (www/bta_ai.js, www/bta_ai_admin.js, cloudflare/ai, supabase/bta_ai*.sql).
+  - Aucune clé API dans le frontend / APK.
+  - Auth, cours, forum, certificats, workflows GitHub Actions inchangés.
+  - Quotas et RLS inchangés.
+
+ÉTAPE 6 — MULTI-IA + BASCULE AUTOMATIQUE (v74)
+  Objectif : l'IA change toute seule quand l'offre gratuite de l'une est épuisée ; les élèves ne voient JAMAIS quelle IA répond.
+  1) Supabase > SQL Editor : exécuter supabase/bta_ai_multi.sql (après bta_ai.sql, bta_ai_admin.sql, bta_ai_v2.sql). Additif, idempotent.
+  2) Cloudflare : redéployer le Worker bta-ai (cloudflare/ai/worker.js, version 2) puis ajouter, dans
+     Workers > bta-ai > Settings > Variables and Secrets (type Secret), les clés des fournisseurs voulus (voir GUIDE_IA_CLES.txt).
+     Un fournisseur sans clé est ignoré. Workers AI fonctionne sans clé.
+  3) Dans l'app : Admin > BTA AI > onglet « IA » : voir l'IA active, l'état de chacune (disponible / en pause / clé absente / désactivée),
+     compteurs du jour, derniers incidents ; changer le modèle, l'ordre (↑ ↓), activer/désactiver, tester (bouton Tester).
+  Fonctionnement : ordre de priorité ; si une IA répond par quota épuisé (429), erreur, clé invalide ou délai dépassé, elle est mise en pause
+  (15 min pour limite/minute, 3 h pour quota du jour, 6 h clé/modèle invalide, 3 min panne) et la suivante répond dans la même requête.
+  Quand la pause finit elle redevient disponible. Réglage global « Bascule automatique » : Admin > BTA AI > Réglages.
+  Coûts : par défaut seules Workers AI, Gemini, Groq et OpenRouter (modèles gratuits) sont activées. DeepSeek, Mistral, Grok, GPT, Claude et le
+  fournisseur personnalisé sont DÉSACTIVÉS ; l'admin les active lui-même (confirmation « payant »).
+  Sécurité : clés uniquement dans les secrets du Worker ; /admin réservé au rôle admin ; ai_providers et ai_provider_log lisibles par l'admin seulement
+  (RLS) ; aucun contenu d'échange dans les journaux ; le Worker ne renvoie jamais le nom du fournisseur à l'app.
