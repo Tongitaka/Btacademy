@@ -1700,7 +1700,7 @@ function xlUp(k,v){SHX[k]=v.trim();$("#xs").innerHTML=shHTML("xlUp");$("#xr").in
 SIMS.xl=["Excel 2019 — Simulateur",()=>{
 if(typeof XI==="undefined"||XI===null){
   return `<p style="font-size:13px;color:var(--mut);margin-bottom:10px">${Object.keys(XD||{}).length}/${(XE||[]).length} exercices réussis</p>`
-  +(XE||[]).map((e,i)=>`<div class="row" onclick="XI=${i};SHX=XS[${i}]||(XS[${i}]={...e.init});render()" style="cursor:pointer"><div class="ic" style="background:var(--${XD[i]?"g":"y"})">${XD[i]?"✓":i+1}</div><div><b>${e.t}</b><small>${e.d}</small></div></div>`).join("")
+  +(XE||[]).map((e,i)=>`<div class="row" onclick="XI=${i};SHX=XS[${i}]||(XS[${i}]={...XE[${i}].init});render()" style="cursor:pointer"><div class="ic" style="background:var(--${XD[i]?"g":"y"})">${XD[i]?"✓":i+1}</div><div><b>${e.t}</b><small>${e.d}</small></div></div>`).join("")
   +`<div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--bd)"><b style="font-size:13px">Classeur libre</b><p style="font-size:12px;color:var(--mut);margin:4px 0 8px">Grille Excel 2019 pour s'entraîner librement</p>
   <div style="background:#f3f3f3;border:1px solid #b4b4b4;border-radius:6px 6px 0 0;padding:4px 8px;font-size:12px;font-family:Segoe UI,sans-serif">
   <div style="display:flex;gap:4px;margin-bottom:4px">
