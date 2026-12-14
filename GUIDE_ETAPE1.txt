@@ -1,0 +1,48 @@
+DINGANA 1 - Safidy ao amin'ny inscription : « Module iray ihany » / « Hanaraka ny cours rehetra hatramin'ny farany »
+===========================================================================================================
+
+CE QUI A CHANGÉ
+- Inscription, étape 2/3 (« Contact et parcours ») : nouveau champ « Fomba fianarana / Formule de formation ».
+    * Suivre tous les cours jusqu'à la fin (par défaut) -> comportement d'origine, rien ne change.
+    * Un seul module -> liste des 10 modules ; l'élève n'a accès qu'à ce module (les autres sont 🔒).
+- Admin : chaque inscription affiche « 📚 Module seul : X » ou « 📚 Cours complet ». Export CSV : 2 colonnes ajoutées à la fin (parcours, modIdx).
+- Les comptes existants n'ont pas de formule : ils restent en « Cours complet » (aucun changement pour eux).
+
+FICHIERS MODIFIÉS
+- www/index.html   (inscription, accès aux modules, ligne admin, CSV, message certificat)
+- www/cloud.js     (enregistrement de la formule dans Supabase après l'inscription)
+- www/sw.js        (cache bta-v90 -> bta-v91)
+- CHANGELOG.txt
+FICHIER AJOUTÉ
+- supabase/parcours.sql
+- GUIDE_ETAPE1.txt (ce fichier)
+
+1) SUPABASE (une seule fois, avant ou après le push)
+   Supabase > SQL Editor > coller le contenu de supabase/parcours.sql > Run.
+   (Ajoute profiles.parcours et profiles.mod_idx. Relançable sans risque.)
+   Si vous oubliez : l'app fonctionne quand même, mais la formule n'est gardée que sur l'appareil de l'élève
+   et l'admin ne la voit pas. Exécutez le SQL pour que ce soit enregistré en base.
+
+2) GITHUB (Termux ou PC) - dépôt : https://github.com/Tongitaka/Btacademy.git
+   a) Décompressez Btacademy_Etape1.zip. Le dossier Btacademy-main contient le projet complet.
+   b) Copiez son contenu PAR-DESSUS votre dépôt local (mêmes noms de fichiers : les 4 fichiers modifiés sont remplacés,
+      supabase/parcours.sql et GUIDE_ETAPE1.txt sont nouveaux). Ne supprimez rien.
+   c) Dans le dossier du dépôt :
+        git status                      # doit montrer : index.html, cloud.js, sw.js, CHANGELOG.txt modifiés + 2 nouveaux fichiers
+        git add -A
+        git commit -m "v800 - Etape 1 : choix Module seul / Cours complet a l'inscription"
+        git push origin main
+      (si votre branche s'appelle autrement : git branch pour la voir, puis git push origin <branche>)
+   d) Si vous utilisez votre script deploy_vXX.sh sous Termux, lancez-le comme d'habitude : il fait add/commit/push.
+   e) GitHub Actions (apk.yml) reconstruit l'APK et met à jour la release « latest ».
+   f) Si le push est refusé (« rejected / non-fast-forward ») : git pull --rebase origin main puis git push origin main.
+
+3) VÉRIFICATION RAPIDE APRÈS DÉPLOIEMENT
+   - Vider le cache / ouvrir l'app deux fois (le service worker passe en bta-v91).
+   - Créer un compte test : étape 2 > choisir « Un seul module » > un module > terminer l'inscription.
+   - Dans Admin, valider ce compte, se connecter avec : seul le module choisi est ouvert.
+   - Créer un autre compte avec « Suivre tous les cours » : le parcours habituel (Windows & Android, Bureautique, puis suite) est inchangé.
+
+NOTES
+- Maintenance PC choisi en module seul : la confirmation admin reste nécessaire (comme avant).
+- La restriction est appliquée dans l'application ; le contenu des cours étant embarqué dans l'app, ce n'est pas un verrou de sécurité serveur.

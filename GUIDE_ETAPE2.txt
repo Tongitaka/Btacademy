@@ -1,0 +1,50 @@
+DINGANA 2 - Admin : manampy lesona / quiz / simulation isaky ny module (mivantana na rakitra JSON)
+====================================================================================================
+(Dingana 1 dia tokony efa nampiharina : Btacademy_Etape1.zip)
+
+CE QUI A CHANGÉ
+- Admin > nouvelle section « Votoatin'ny cours / Contenu des cours » (sous « Simulations ») :
+    * choisir le module (10 modules) puis le type : Leçon | Quiz | Simulation | Tout ensemble ;
+    * « Tout ensemble » = une leçon + une question de quiz + une simulation créées d'un coup (la simulation est liée à la leçon) ;
+    * ajout direct (formulaire) OU import d'un fichier JSON (bouton « Modèle JSON ⇩ » pour obtenir un exemple) ;
+    * liste des ajouts du module avec bouton ✗ pour supprimer (seulement ce qui a été ajouté par l'admin).
+- Les contenus s'ajoutent À LA FIN des cours existants. Les 10 cours, quiz et simulations d'origine ne sont ni modifiés ni supprimés.
+- Stockage : table « settings » (Supabase) comme pour les annonces/simulations déjà gérées par l'admin. AUCUN SQL à exécuter.
+
+FORMAT DU FICHIER JSON
+{
+  "module": 3,                 // 0 Word, 1 Excel, 2 PowerPoint, 3 Internet, 4 Réseau, 5 Cyber, 6 Programmation, 7 Électronique, 8 Maintenance PC, 9 Windows & Android
+  "replace": false,            // true = remplace d'abord les leçons/quiz ajoutés par l'admin dans les modules concernés
+  "lessons": [ { "w": 1, "t": "Titre", "c": "<b>Contenu</b> HTML simple", "p": "Exercice", "sim": 0, "mod": 3 } ],
+  "quiz":    [ { "q": "Question ?", "o": ["Bonne", "Fausse 1", "Fausse 2"], "a": 0, "mod": 3 } ],
+  "sims":    [ { "t": "Titre", "ic": "🧪", "k": "term", "d": "Consigne", "c": "ping => Réponse : 14 ms" } ]
+}
+- "mod" par élément est facultatif (sinon « module » du fichier, sinon le module choisi dans l'admin).
+- lessons.sim = numéro (à partir de 0) de la simulation dans la liste "sims" du même fichier ; lessons.simk = clé existante (ex. "x0" ou "ohm").
+- quiz.a = numéro de la bonne réponse dans "o" (à partir de 0). 2 à 6 choix.
+- sims.k = "html" (page HTML/JS complète dans c) ou "term" (une ligne par commande : « commande => réponse »).
+- Si une seule erreur est trouvée, TOUT l'import est annulé et la liste des erreurs est affichée (rien n'est enregistré à moitié).
+- Taille max du fichier : 1,5 Mo.
+
+POINTS À CONNAÎTRE
+- Ajouter une leçon à un module augmente son total : le pourcentage d'un élève qui avait fini ce module baisse (le certificat/quiz déjà validé reste acquis). Pour Word/Excel/PowerPoint, la condition « Bureautique terminée » demande alors aussi les nouvelles leçons.
+- Les nouvelles leçons n'ont pas de version MG/FR séparée : le texte saisi s'affiche tel quel dans les deux langues.
+- Les nouveaux quiz sont mélangés aux quiz existants du module.
+
+FICHIERS
+- AJOUTÉ : www/content_admin.js, GUIDE_ETAPE2.txt
+- MODIFIÉS : www/index.html (3 petits points d'accroche), www/sw.js (cache bta-v92 + content_admin.js), CHANGELOG.txt
+
+GITHUB
+   1. Décompressez Btacademy_Etape2.zip et copiez le contenu de Btacademy-main PAR-DESSUS votre dépôt local (ne supprimez rien).
+   2. Dans le dossier du dépôt :
+        git status        # doit montrer index.html, sw.js, CHANGELOG.txt modifiés + content_admin.js, GUIDE_ETAPE2.txt nouveaux
+        git add -A
+        git commit -m "v801 - Etape 2 : admin ajoute lecons/quiz/simulations (direct ou JSON)"
+        git push origin main
+      (ou votre script deploy_vXX.sh ; si refus : git pull --rebase origin main puis git push origin main)
+   3. L'APK est reconstruit par GitHub Actions (apk.yml) ; ouvrir l'app deux fois pour charger le cache bta-v92.
+
+TEST RAPIDE
+   Admin > Contenu des cours > module Internet > « Tout ensemble » > remplir > Ajouter.
+   Compte élève (avec accès à ce module) : Cours > Internet : la leçon apparaît en dernier, le quiz final contient la nouvelle question, le bouton simulation ouvre la simulation liée.

@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
     paths: ["www/**", "electron/**", ".github/workflows/exe.yml"]
+permissions:
+  contents: write
 jobs:
   exe:
     runs-on: windows-latest
@@ -27,3 +29,18 @@ jobs:
           name: BTA-windows-exe
           path: |
             electron/dist/*.exe
+      - name: Noms stables pour la release
+        shell: bash
+        run: |
+          mkdir -p out
+          cp electron/dist/BTA-Setup-*.exe out/BTA-Setup.exe
+          cp electron/dist/BTA-Portable-*.exe out/BTA-Portable.exe
+          ls -la out
+      - name: Publier le .exe dans GitHub Releases (tag windows-latest)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: windows-latest
+          name: BTA Windows (.exe) - dernier build
+          body: "Brieville Tech Academy pour Windows. BTA-Setup.exe = installateur ; BTA-Portable.exe = version sans installation. Mis à jour automatiquement à chaque changement de www/ ou electron/. (L'APK Android reste dans la release « latest ».)"
+          files: out/*.exe
+          make_latest: false

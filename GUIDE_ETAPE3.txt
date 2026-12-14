@@ -1,0 +1,39 @@
+DINGANA 3 - (1) Hanova cours efa misy  (2) Module maimaim-poana « Trucs & Astuces »
+==================================================================================
+(Dingana 1 sy 2 dia efa nampiharina. Tsy mila SQL vaovao.)
+
+1) MODIFIER UN COURS EXISTANT (Admin > Contenu des cours > « ✎ Modifier un cours existant »)
+- Choisir le module (liste du haut), puis la leçon. Les leçons ajoutées par l'admin sont marquées (+), les leçons modifiées ✎.
+- Pour les leçons d'origine qui ont une version MG : un sélecteur FR / MG permet de modifier chaque langue séparément.
+- Le contenu (champ « HTML ») accepte les balises simples : <b>, <br>, <i>, listes avec « • ».
+- « Enregistrer » : la modification est visible immédiatement chez tous les élèves (table settings).
+- « ↺ Restaurer l'original » : remet la leçon d'origine (FR et MG) ; rien n'est perdu, le texte d'origine reste dans l'application.
+- Les leçons AJOUTÉES (étape 2) se modifient au même endroit (une seule langue).
+- Les quiz d'origine ne sont pas modifiables ici (seulement ajout/suppression des questions ajoutées) : à demander pour une étape suivante si besoin.
+
+2) MODULE GRATUIT « 💡 Trucs & Astuces » (Windows 10 + Android, 36 leçons + quiz de 41 questions)
+- Visible dans Cours (en dernier), dans la progression et dans le carrousel de l'accueil.
+- Gratuit : ouvert à TOUS les élèves (cours complet comme module seul), sans prérequis, sans validation admin supplémentaire.
+- Skip : bouton « Passer / Skip » sur la carte du module. Skip masque le module du carrousel de l'accueil ; il reste toujours dans « Cours » pour les plus motivés, et on peut re-cliquer pour annuler le Skip. (Le Skip est mémorisé sur l'appareil de l'élève.)
+- Il n'est PAS compté dans la progression générale (%), ni dans « Continuer », ni dans les certificats : aucun certificat pour ce module, seulement un message « Bravo » à 70 % au quiz.
+- Il n'est pas proposé comme choix dans « Module iray ihany » à l'inscription.
+- Les leçons sont modifiables par l'admin comme les autres (section 1). Le contenu d'origine est dans www/astuces_data.js.
+- Quiz : la 1re réponse de chaque question du fichier fourni a été prise comme bonne réponse (vérifié question par question : les 41 sont correctes) ; les options sont mélangées à l'affichage. Les questions 25 à 41 (quiz final) répètent en partie les 24 premières, comme dans le fichier fourni.
+
+FICHIERS
+- AJOUTÉS : www/astuces_data.js, GUIDE_ETAPE3.txt
+- MODIFIÉS : www/index.html, www/content_admin.js, www/sw.js (cache bta-v93), CHANGELOG.txt
+
+GITHUB
+   1. Décompressez Btacademy_Etape3.zip et copiez le contenu de Btacademy-main PAR-DESSUS votre dépôt local (ne supprimez rien).
+   2. Dans le dossier du dépôt :
+        git status        # index.html, content_admin.js, sw.js, CHANGELOG.txt modifiés + astuces_data.js, GUIDE_ETAPE3.txt nouveaux
+        git add -A
+        git commit -m "v802 - Etape 3 : modifier cours existants + module gratuit Trucs et Astuces"
+        git push origin main
+      (ou votre script deploy_vXX.sh ; si refus : git pull --rebase origin main puis git push origin main)
+   3. GitHub Actions (apk.yml) reconstruit l'APK ; ouvrir l'app deux fois pour charger le cache bta-v93.
+
+TEST RAPIDE
+   - Compte élève : Cours > « Trucs & Astuces » (badge Gratuit + Skip) > ouvrir la leçon 1 > faire le quiz.
+   - Admin > Contenu des cours > « Modifier un cours existant » > module Word > leçon 1 > changer un mot > Enregistrer > vérifier côté élève > « Restaurer l'original ».

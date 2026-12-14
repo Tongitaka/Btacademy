@@ -1,0 +1,26 @@
+DEPLOY DEPUIS TERMUX (zip dans /sdcard/Download -> GitHub -> APK + EXE)
+=======================================================================
+Dépôt : https://github.com/Tongitaka/Btacademy   (branche main)
+
+PREMIÈRE FOIS
+1. Termux : termux-setup-storage   (accepter l'autorisation)
+2. Copier deploy_bta.sh dans /sdcard/Download (avec le zip Btacademy_EtapeX.zip).
+3. cp /sdcard/Download/deploy_bta.sh ~/ && chmod +x ~/deploy_bta.sh
+4. Jeton GitHub (mot de passe pour git push) : GitHub > Settings > Developer settings > Personal access tokens (classic)
+   > cocher « repo » ET « workflow » (obligatoire : ce déploiement modifie .github/workflows/exe.yml).
+   Au premier push, Termux demande : Username = Tongitaka, Password = le jeton. Il est mémorisé ensuite.
+
+CHAQUE DÉPLOIEMENT
+   bash ~/deploy_bta.sh            # prend le zip Btacademy*.zip le plus récent de /sdcard/Download
+   bash ~/deploy_bta.sh -y         # sans demande de confirmation
+   bash ~/deploy_bta.sh /sdcard/Download/Btacademy_Etape4.zip     # un zip précis
+   bash ~/deploy_bta.sh exe        # après le push, lancer aussi le build EXE
+   bash ~/deploy_bta.sh apk        # idem pour l'APK
+   (exe et apk peuvent se combiner ; sans zip, ils lancent seulement le build)
+
+RÉSULTATS
+- APK : https://github.com/Tongitaka/Btacademy/releases/latest  (BTA.apk)
+- EXE : https://github.com/Tongitaka/Btacademy/releases/tag/windows-latest  (BTA-Setup.exe installateur, BTA-Portable.exe sans installation)
+- Avancement : https://github.com/Tongitaka/Btacademy/actions
+Le build EXE démarre tout seul quand www/ ou electron/ change (≈ 5 à 8 min).
+Le script ne supprime jamais de fichiers du dépôt : il copie le contenu du zip par-dessus, puis commit + push.
