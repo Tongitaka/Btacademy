@@ -52,7 +52,14 @@ jobs:
           sed -i "s/versionCode [0-9]*/versionCode ${{ github.run_number }}/; s/versionName \"[^\"]*\"/versionName \"1.0.${{ github.run_number }}\"/" $G
           grep -n "versionCode\|versionName" $G
       - name: Build debug
-        run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+        run: |
+          cd android && chmod +x gradlew
+          # Maven Central renvoie parfois « 429 Too Many Requests » aux serveurs GitHub : on réessaie (les fichiers déjà téléchargés restent en cache)
+          for i in 1 2 3 4; do
+            ./gradlew assembleDebug && exit 0
+            echo "::warning::Tentative $i échouée, nouvelle tentative dans $((i*60)) s"; sleep $((i*60))
+          done
+          exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: BrievilleTechAcademy-apk
@@ -65,7 +72,8 @@ jobs:
           KP: ${{ secrets.KEY_PASSWORD }}
         run: |
           if [ -z "$KS" ]; then echo "KEYSTORE_B64 absent : release ignoré (debug seulement)"; exit 0; fi
-          cd android && ./gradlew assembleRelease
+          cd android
+          for i in 1 2 3 4; do ./gradlew assembleRelease && break; [ $i = 4 ] && exit 1; sleep $((i*60)); done
           BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
           U=app/build/outputs/apk/release/app-release-unsigned.apk
           printf '%s' "$KS" | base64 -d > ../release.jks
