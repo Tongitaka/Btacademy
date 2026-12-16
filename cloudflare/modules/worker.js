@@ -1,3 +1,4 @@
+import ADMIN from "./admin.html";
 // Worker "bta-modules" : téléchargement reprenable des modules (R2 privé, binding MODULES)
 // Variables : SUPABASE_URL, SUPABASE_KEY (clé publishable)
 export default {
@@ -11,6 +12,7 @@ export default {
     const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
     if (req.method === "OPTIONS") return new Response(null, { headers: cors });
 
+    if (req.method === "GET" && new URL(req.url).pathname === "/admin") return new Response(ADMIN, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
     const m = new URL(req.url).pathname.match(/^\/m\/([a-z0-9_-]{2,40})\/([1-9]\d{0,5})\/([A-Za-z0-9_-][A-Za-z0-9._-]{0,120})$/);
     if (!m) return json({ error: "not_found" }, 404);
     const [, mod, ver, file] = m;

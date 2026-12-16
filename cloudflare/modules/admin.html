@@ -1,0 +1,24 @@
+<!doctype html><html lang="mg"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BTA Modules (admin)</title>
+<style>body{font-family:sans-serif;max-width:520px;margin:auto;padding:16px}input,button{width:100%;box-sizing:border-box;padding:12px;margin:5px 0;font-size:16px}button{background:#4b3fd1;color:#fff;border:0;border-radius:8px}#log{white-space:pre-wrap}</style>
+<h2>BTA · Modules</h2>
+<div id="a"><input id="em" type="email" placeholder="Email admin"><input id="pw" type="password" placeholder="Mot de passe"><button id="in">Hiditra</button></div>
+<div id="b" hidden><input id="id" placeholder="ID (ohatra: reseau-1)"><input id="ti" placeholder="Titre"><input id="po" type="number" value="1" placeholder="Laharana"><input id="fs" type="file" multiple><button id="go">Alefa sy avoaka</button><h3>Module efa misy</h3><div id="ls"></div></div>
+<p id="log"></p>
+<script>
+const S="https://iupmrukcozcilbetywwx.supabase.co",K="sb_publishable__SI-g7TqgF44Oa42ieFgOA_OeXrvJaA";
+let T="";const $=i=>document.getElementById(i),log=t=>$("log").textContent=t;
+async function api(p,o={}){const r=await fetch(S+p,{...o,headers:{apikey:K,"Content-Type":"application/json",...(T&&{Authorization:"Bearer "+T}),...o.headers}});const x=await r.text();if(!r.ok)throw new Error(r.status+" "+x);return x?JSON.parse(x):null}
+async function list(){const v=await api("/rest/v1/bta_module_versions?select=module_id,version,published&order=module_id,version.desc");$("ls").textContent="";for(const m of v){const b=document.createElement("button");b.textContent=m.module_id+" v"+m.version+(m.published?" · avoaka (tsindrio hanafenana)":" · miafina (tsindrio hamoahana)");b.onclick=async()=>{try{await api("/rest/v1/bta_module_versions?module_id=eq."+m.module_id+"&version=eq."+m.version,{method:"PATCH",body:JSON.stringify({published:!m.published})});await list()}catch(e){log(e.message)}};$("ls").appendChild(b)}}
+$("in").onclick=async()=>{try{const s=await api("/auth/v1/token?grant_type=password",{method:"POST",body:JSON.stringify({email:$("em").value.trim(),password:$("pw").value})});T=s.access_token;const p=await api("/rest/v1/profiles?id=eq."+s.user.id+"&select=role");if(!p[0]||p[0].role!=="admin"){T="";throw new Error("Tsy admin")}$("a").hidden=true;$("b").hidden=false;$("pw").value="";log("");await list()}catch(e){log(e.message)}};
+$("go").onclick=async()=>{const id=$("id").value.trim(),title=$("ti").value.trim(),fs=[...$("fs").files];if(!/^[a-z0-9_-]{2,40}$/.test(id)||!title||!fs.length)return log("Fenoy tsara: ID (litera kely, isa, - na _), titre, rakitra");
+$("go").disabled=true;try{
+const old=await api("/rest/v1/bta_module_versions?module_id=eq."+id+"&select=version&order=version.desc&limit=1"),ver=old.length?old[0].version+1:1,files=[];
+for(const f of fs){const name=f.name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z0-9._-]/g,"_").replace(/^\./,"_").slice(-120);if(files.some(x=>x.path===name))throw new Error("Anarana mitovy: "+name);
+log("Mandefa "+name+" ...");const h=await crypto.subtle.digest("SHA-256",await f.arrayBuffer());
+const r=await fetch("/m/"+id+"/"+ver+"/"+name,{method:"PUT",headers:{Authorization:"Bearer "+T},body:f});if(!r.ok)throw new Error("Upload "+r.status);
+files.push({path:name,size:f.size,sha256:[...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,"0")).join("")})}
+await api("/rest/v1/bta_modules?on_conflict=id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates"},body:JSON.stringify({id,title,position:+$("po").value||0})});
+await api("/rest/v1/bta_module_versions",{method:"POST",body:JSON.stringify({module_id:id,version:ver,files,published:true})});
+log("Vita: "+id+" v"+ver);await list()}catch(e){log(e.message)}$("go").disabled=false};
+</script></html>
