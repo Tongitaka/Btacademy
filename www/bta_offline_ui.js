@@ -100,6 +100,7 @@ function closeRd(){
  const r=S.rd;S.tok++;
  if(r){try{r.pdf&&r.pdf.destroy()}catch(e){}if(r.url)try{URL.revokeObjectURL(r.url)}catch(e){}}
  S.rd=null;paint();
+ try{if(me()&&me()._off&&navigator.onLine)setTimeout(()=>location.reload(),600)}catch(e){}
 }
 async function openFile(i,j){
  const m=S.mods[i],ins=S.ins[mid(m)];if(!ins)return;
@@ -214,6 +215,7 @@ function screen(){
   h=S.sel!=null&&S.mods?detailHTML():head(T("Module tsy mila Internet","Modules hors ligne"),"go('cours')")+listHTML()
    +`<p class="bo-nt">${T("Ampidino mandritra ny Wi-Fi/Internet ny module iray, avy eo vakio na aiza na aiza tsy mila Internet. Module iray ihany no azo ampidina indray mandeha.","Téléchargez un module avec Internet, puis lisez-le partout sans connexion. Un seul module se télécharge à la fois.")}</p>`}
  v.innerHTML=(S.rd?"":top)+h;
+ if(!S.rd)try{offBanner()}catch(e){}
  if(S.rd)afterRd();
 }
 
@@ -227,9 +229,11 @@ function entry(){
 }
 const r0=window.render;
 if(typeof r0==="function")window.render=function(){
+ try{cacheU()}catch(e){}
  if(curTab()==="mod"&&okUser()&&curView()===null){screen();return}
  const x=r0.apply(this,arguments);
  try{if(okUser()&&curTab()==="cours"&&curView()===null)entry()}catch(e){}
+ try{offBanner()}catch(e){}
  return x;
 };
 const b0=window.goBack;
@@ -237,6 +241,45 @@ if(typeof b0==="function")window.goBack=function(){
  try{if(curTab()==="mod"){if(S.rd){closeRd();return true}if(S.sel!=null){S.sel=null;paint();return true}go("cours");return true}}catch(e){}
  return b0.apply(this,arguments);
 };
+
+
+/* ---------- session hors ligne ----------
+   Sans Internet, cloud.js ne peut pas rafraîchir la session -> écran de connexion. Ici : copie locale du profil d'un élève APPROUVÉ,
+   restaurée seulement si (1) une session existait (bta_sess), (2) le serveur est réellement injoignable, (3) copie < 90 jours.
+   Dès le retour d'Internet l'app se recharge et se reconnecte normalement. Les administrateurs ne sont jamais restaurés hors ligne. */
+const CK="bta_ocache",MAXAGE=90*864e5;
+function cacheU(){
+ const u=me();if(!u||!u.id||u._off||u.role==="admin"||u.status!=="approved")return;
+ const c=Object.assign({},u);if(typeof c.photo==="string"&&c.photo.startsWith("data:"))delete c.photo;
+ const j=JSON.stringify(c);if(j===cacheU.l)return;cacheU.l=j;
+ try{localStorage.setItem(CK,JSON.stringify({u:c,at:Date.now()}))}catch(e){}
+}
+async function isOffline(){
+ const B=window.BTA_CLOUD||{};if(!B.url)return navigator.onLine===false;
+ const ac=new AbortController(),t=setTimeout(()=>ac.abort(),4000);
+ try{await fetch(B.url+"/auth/v1/health",{headers:{apikey:B.key},signal:ac.signal});return false}
+ catch(e){return true}finally{clearTimeout(t)}
+}
+async function offlineBoot(){
+ try{await window.BTA_BOOT}catch(e){}
+ if(me())return;
+ let c=null;try{c=JSON.parse(localStorage.getItem(CK)||"null")}catch(e){}
+ if(!c||!c.u||!c.u.id||c.u.role==="admin"||c.u.status!=="approved"||!localStorage.getItem("bta_sess")||Date.now()-(+c.at||0)>MAXAGE)return;
+ if(!(await isOffline()))return;
+ U=Object.assign({},c.u,{_off:1});
+ try{done=U.dn||{};applyP()}catch(e){}
+ render();
+}
+function offBanner(){
+ const u=me();if(!u||!u._off)return;const v=document.querySelector("#v");if(!v||document.getElementById("bo-off"))return;
+ const d=document.createElement("div");d.id="bo-off";d.className="bo-m";d.style.cssText="font-size:12.5px;line-height:1.4;background:var(--y)";
+ d.textContent=T("Tsy misy Internet: ny module efa voasintona sy ny lesona ao anaty app ihany no azo ampiasaina. Hiverina ho azy ny rehetra rehefa misy Internet.","Mode hors ligne : seuls vos modules téléchargés et les cours de l'app sont disponibles. Tout revient dès le retour d'Internet.");
+ const h=v.querySelector("h1");if(h&&h.parentNode===v)h.insertAdjacentElement("afterend",d);else v.insertBefore(d,v.firstChild);
+}
+const lo0=window.logout;
+if(typeof lo0==="function")window.logout=function(){try{localStorage.removeItem(CK)}catch(e){}return lo0.apply(this,arguments)};
+window.addEventListener("online",()=>{try{if(me()&&me()._off&&!S.rd&&!S.busy)setTimeout(()=>location.reload(),800)}catch(e){}});
+offlineBoot();
 
 window.BTAOFF={
  open(){tab="mod";view=null;S.sel=null;if(S.rd)closeRd();else render();load()},
