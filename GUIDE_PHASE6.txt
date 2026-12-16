@@ -1,0 +1,31 @@
+PHASE 6 - Synchronisation automatique (BTA x OFFLINE CONNECT)
+==============================================================
+Décisions appliquées
+- Sync par Internet seulement, par l'étudiant lui-même, jamais via OC. AUCUN bouton : elle part toute seule dès que le réseau revient
+  (au retour d'Internet, à l'ouverture/reprise de l'app, chaque minute si quelque chose attend, après chaque leçon terminée).
+- Fin de module : le cours suivant la bureautique (Internet, Réseau, Cyber, Programmation, Électronique) reste verrouillé
+  « Internet requis pour valider votre progression » tant que le serveur n'a pas confirmé. Le code ne fait que RESTREINDRE (comme cloud.js, il enveloppe
+  canAccessCourse/courseLockReason) ; les étudiants déjà avancés ne sont pas bloqués (état de départ = profiles.prog du serveur).
+- États visibles sur l'écran Cours : ⏳ En attente · 🔄 Synchronisation · ✅ Synchronisé · ⚠ Échec (nouvel essai automatique : 1, 2, 4... min, max 1 h).
+- Chaque envoi porte un sync_id : le serveur l'applique une seule fois (renvoi = même réponse).
+- Une leçon faite ne redevient jamais non faite (fusion croissante côté serveur), SAUF remise à 0 % d'un examen raté (Phase 5), envoyée explicitement.
+- Fin de sync : notification locale « Sync terminée, module suivant prêt » + téléchargement automatique du module hors ligne suivant (un seul à la fois).
+- La progression faite hors ligne est gardée sur le téléphone (localStorage « bta_sync_<id> ») : elle survit à la fermeture de l'app.
+
+1) SQL (une fois, après bta_attempts.sql) : supabase/bta_sync.sql  -> Supabase > SQL Editor > Run
+   Crée bta_course_rules (ordre/total des cours : à mettre à jour si vous AJOUTEZ des leçons), bta_sync_items, bta_unlock_state(), bta_sync_push().
+   La table profiles n'est ni modifiée ni recréée : seules ses colonnes prog et dn sont mises à jour par bta_sync_push (fusion croissante).
+   Testé avec prog de type jsonb ET int[].
+
+2) Plugin notifications : package.json déclare @capacitor/local-notifications ^6. Le build APK (npm install) l'inclut tout seul ; apk.yml, la signature
+   et les secrets ne changent pas. Sans le plugin (navigateur/PC) : notification du navigateur ou bandeau dans l'app.
+
+3) Réglages
+   window.BTA_AUTODL=false  -> désactive le téléchargement automatique du module suivant (données mobiles).
+   Le « module suivant » = celui qui suit, dans le catalogue, le dernier module déjà téléchargé.
+
+Limites (honnêtes)
+- Sync app FERMÉE : pas encore. Elle s'exécute app ouverte ou en arrière-plan (WebView vivante). La reprise app fermée demande du code natif
+  (WorkManager) à tester sur téléphones réels : prévue en Phase 10, car une erreur de build risquerait l'APK signé.
+- Les totaux de leçons du serveur viennent de bta_course_rules ; l'app envoie aussi ses propres totaux, le serveur prend le plus petit (jamais plus strict que l'app).
+- Le certificat d'appareil (Phase 2) et la communauté (Phases 7-8) ne sont pas touchés.

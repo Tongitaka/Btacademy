@@ -76,7 +76,7 @@ function resetCourse(i){
  try{if(i==null||!(i>=0)||typeof C==="undefined"||!C[i])return false;
   Object.keys(done||{}).forEach(k=>{if(k==String(i)||k.indexOf(i+"-")===0||k.indexOf(i+"_")===0)delete done[k]});
   C[i][4]=0;if(U){U.P=Array.isArray(U.P)&&U.P.length?U.P:C.map(c=>c[4]);U.P[i]=0}
-  try{delete QSC[i]}catch(e){}try{save()}catch(e){}try{render()}catch(e){}return true}
+  try{delete QSC[i]}catch(e){}try{save()}catch(e){}try{window.BTA_SYNC&&window.BTA_SYNC.reset(i)}catch(e){}try{render()}catch(e){}return true}
  catch(e){return false}
 }
 const payload=a=>({attempt_id:a.attempt_id,module_id:a.module_id,version:a.version,item:a.item,kind:a.kind,questions:a.questions,answers:a.answers,raw:a.raw,started_at:a.started_at,finished_at:a.finished_at,duration_s:a.duration_s});
@@ -308,5 +308,5 @@ function mount(el,ctx){
  };
 }
 
-window.BTA_EXAM={mount,flush,parse,norm,attempts:async u=>{const ix=(await get(kIdx(u)))||[],o=[];for(const e of ix){const a=await get(kAtt(u,e.id));if(a)o.push(a)}return o}};
+window.BTA_EXAM={mount,flush,parse,norm,onSync:f=>subs.add(f),attempts:async u=>{const ix=(await get(kIdx(u)))||[],o=[];for(const e of ix){const a=await get(kAtt(u,e.id));if(a)o.push(a)}return o}};
 })();

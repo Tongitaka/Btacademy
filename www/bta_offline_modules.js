@@ -53,7 +53,7 @@ async function install(m,onProgress){
   if(old&&old.version!==m.version)for(const f of old.files)await del("f/"+m.module_id+"/"+old.version+"/"+f.path);
 }
 window.BTA_MODULES={
-  catalog,status,
+  catalog,status,active:()=>Object.keys(running),
   download:(m,cb)=>running[m.module_id]||(running[m.module_id]=install(m,cb).finally(()=>delete running[m.module_id])),
   installed:id=>get("i/"+id),
   getFile:async(id,path)=>{const i=await get("i/"+id);return i?get("f/"+id+"/"+i.version+"/"+path):null},
