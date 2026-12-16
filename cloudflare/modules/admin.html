@@ -10,14 +10,42 @@ const S="https://iupmrukcozcilbetywwx.supabase.co",K="sb_publishable__SI-g7TqgF4
 let T="";const $=i=>document.getElementById(i),log=t=>$("log").textContent=t;
 async function api(p,o={}){const r=await fetch(S+p,{...o,headers:{apikey:K,"Content-Type":"application/json",...(T&&{Authorization:"Bearer "+T}),...o.headers}});const x=await r.text();if(!r.ok)throw new Error(r.status+" "+x);return x?JSON.parse(x):null}
 async function list(){const v=await api("/rest/v1/bta_module_versions?select=module_id,version,published&order=module_id,version.desc");$("ls").textContent="";for(const m of v){const b=document.createElement("button");b.textContent=m.module_id+" v"+m.version+(m.published?" · avoaka (tsindrio hanafenana)":" · miafina (tsindrio hamoahana)");b.onclick=async()=>{try{await api("/rest/v1/bta_module_versions?module_id=eq."+m.module_id+"&version=eq."+m.version,{method:"PATCH",body:JSON.stringify({published:!m.published})});await list()}catch(e){log(e.message)}};$("ls").appendChild(b)}}
+const nrm=x=>String(x==null?"":x).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ").trim();
+/* Phase 5 : quiz*.json / exercices*.json / examen*.json -> corrigé envoyé à la base (bta_exam_keys) ; pour un EXAMEN les réponses sont RETIRÉES du fichier publié */
+async function prepJson(f,name,id,ver){
+ if(!/^(quiz|exercice|examen)/i.test(name))return null;
+ let d;try{d=JSON.parse(await f.text())}catch(e){throw new Error(name+": JSON tsy mety")}
+ const want=/^quiz/i.test(name)?"quiz":/^examen/i.test(name)?"examen":"exercices";
+ if(d.type!==want)throw new Error(name+': "type" tsy maintsy "'+want+'"');
+ if(!Array.isArray(d.questions)||!d.questions.length)throw new Error(name+": tsy misy questions");
+ const key={},seen={};
+ d.questions.forEach((q,i)=>{const n=name+" Q"+(i+1)+": ";const qid=String(q.id==null?"":q.id);if(!qid||seen[qid])throw new Error(n+"id tsy hita na mitovy");seen[qid]=1;
+  const p=q.points==null?1:+q.points;if(!(p>0))throw new Error(n+"points");
+  if(q.answer==null)throw new Error(n+"answer (corrigé) tsy misy");
+  if(q.type==="texte"){const a=(Array.isArray(q.answer)?q.answer:[q.answer]).map(nrm).filter(Boolean);if(!a.length)throw new Error(n+"answer foana");key[qid]={t:"texte",a,p}}
+  else{if(!Array.isArray(q.options)||q.options.length<2)throw new Error(n+"options (>=2)");
+   const a=(Array.isArray(q.answer)?q.answer:[q.answer]).map(Number);if(!a.length||a.some(x=>!Number.isInteger(x)||x<0||x>=q.options.length))throw new Error(n+"answer tsy ao anatin'ny options (index 0..)");
+   if(Array.isArray(q.answer))q.multi=true;key[qid]={t:"qcm",a:[...new Set(a)].sort((x,y)=>x-y),p}}});
+ if(want==="quiz"&&d.questions.length<(+d.count||20))log("Fampitandremana: "+name+" dia "+d.questions.length+" fotsiny (latsaka noho ny "+(+d.count||20)+"): hanontany izy rehetra.");
+ const meta={type:want,pass_pct:+d.pass_pct>0?+d.pass_pct:70};
+ if(want==="examen")meta.duration_min=+d.duration_min>0?+d.duration_min:30;
+ if(want==="quiz")meta.count=+d.count>0?+d.count:20;
+ if(+d.max_attempts>0)meta.max_attempts=+d.max_attempts;
+ if(want==="examen"&&d.course_idx!=null&&!(Number.isInteger(+d.course_idx)&&+d.course_idx>=0))throw new Error(name+": course_idx tsy maintsy isa >= 0");
+ if(want==="examen"&&d.course_idx==null)log("Fampitandremana: "+name+" tsy misy \"course_idx\" : tsy ho averina 0% ny cours raha diso ny examen.");
+ if(want==="examen")d.questions.forEach(q=>{delete q.answer;delete q.explain});
+ return{blob:new Blob([JSON.stringify(d)],{type:"application/json"}),row:{module_id:id,version:ver,item:name,key,meta}}}
 $("in").onclick=async()=>{try{const s=await api("/auth/v1/token?grant_type=password",{method:"POST",body:JSON.stringify({email:$("em").value.trim(),password:$("pw").value})});T=s.access_token;const p=await api("/rest/v1/profiles?id=eq."+s.user.id+"&select=role");if(!p[0]||p[0].role!=="admin"){T="";throw new Error("Tsy admin")}$("a").hidden=true;$("b").hidden=false;$("pw").value="";log("");await list()}catch(e){log(e.message)}};
 $("go").onclick=async()=>{const id=$("id").value.trim(),title=$("ti").value.trim(),fs=[...$("fs").files];if(!/^[a-z0-9_-]{2,40}$/.test(id)||!title||!fs.length)return log("Fenoy tsara: ID (litera kely, isa, - na _), titre, rakitra");
 $("go").disabled=true;try{
-const old=await api("/rest/v1/bta_module_versions?module_id=eq."+id+"&select=version&order=version.desc&limit=1"),ver=old.length?old[0].version+1:1,files=[];
+const old=await api("/rest/v1/bta_module_versions?module_id=eq."+id+"&select=version&order=version.desc&limit=1"),ver=old.length?old[0].version+1:1,files=[],keys=[];
 for(const f of fs){const name=f.name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z0-9._-]/g,"_").replace(/^\./,"_").slice(-120);if(files.some(x=>x.path===name))throw new Error("Anarana mitovy: "+name);
-log("Mandefa "+name+" ...");const h=await crypto.subtle.digest("SHA-256",await f.arrayBuffer());
-const r=await fetch("/m/"+id+"/"+ver+"/"+name,{method:"PUT",headers:{Authorization:"Bearer "+T},body:f});if(!r.ok)throw new Error("Upload "+r.status);
-files.push({path:name,size:f.size,sha256:[...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,"0")).join("")})}
+log("Mandefa "+name+" ...");let body=f;
+if(/\.json$/i.test(name)){const j=await prepJson(f,name,id,ver);if(j){body=j.blob;keys.push(j.row)}}
+const h=await crypto.subtle.digest("SHA-256",await body.arrayBuffer());
+const r=await fetch("/m/"+id+"/"+ver+"/"+name,{method:"PUT",headers:{Authorization:"Bearer "+T},body});if(!r.ok)throw new Error("Upload "+r.status);
+files.push({path:name,size:body.size,sha256:[...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,"0")).join("")})}
+if(keys.length)await api("/rest/v1/bta_exam_keys?on_conflict=module_id,version,item",{method:"POST",headers:{Prefer:"resolution=merge-duplicates"},body:JSON.stringify(keys)});
 await api("/rest/v1/bta_modules?on_conflict=id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates"},body:JSON.stringify({id,title,position:+$("po").value||0})});
 await api("/rest/v1/bta_module_versions",{method:"POST",body:JSON.stringify({module_id:id,version:ver,files,published:true})});
 log("Vita: "+id+" v"+ver);await list()}catch(e){log(e.message)}$("go").disabled=false};

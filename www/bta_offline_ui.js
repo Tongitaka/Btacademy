@@ -42,8 +42,10 @@ const S={mods:null,st:{},ins:{},dl:{},busy:null,sel:null,rd:null,loading:false,t
 const sz=n=>{n=+n||0;return n>=1073741824?(n/1073741824).toFixed(1)+" Go":n>=1048576?(n/1048576).toFixed(n>=10485760?0:1)+" Mo":Math.max(1,Math.round(n/1024))+" Ko"};
 const EXT={pdf:["pdf","application/pdf"],mp4:["video","video/mp4"],webm:["video","video/webm"],m4v:["video","video/mp4"],mkv:["video","video/x-matroska"],mov:["video","video/quicktime"],
  mp3:["audio","audio/mpeg"],m4a:["audio","audio/mp4"],aac:["audio","audio/aac"],ogg:["audio","audio/ogg"],oga:["audio","audio/ogg"],opus:["audio","audio/ogg"],wav:["audio","audio/wav"]};
-const info=p=>{const e=String(p).split(".").pop().toLowerCase(),x=EXT[e];return x?{k:x[0]==="pdf"?"pdf":x[0],mime:x[1]}:{k:"other",mime:"application/octet-stream"}};
-const ico={pdf:"📄",video:"🎬",audio:"🎧",other:"📎"};
+const info=p=>{const e=String(p).split(".").pop().toLowerCase(),x=EXT[e];
+ if(e==="json"&&/^(quiz|exercice|examen)/i.test(String(p)))return{k:"exam",mime:"application/json",sub:/^quiz/i.test(p)?"quiz":/^examen/i.test(p)?"examen":"exercices"}; /* Phase 5 */
+ return x?{k:x[0]==="pdf"?"pdf":x[0],mime:x[1]}:{k:"other",mime:"application/octet-stream"}};
+const ico={pdf:"📄",video:"🎬",audio:"🎧",exam:"✍️",other:"📎"};
 const mid=m=>m.module_id||m.id;
 const mtitle=m=>m.title||m.titre||mid(m);
 const mfiles=m=>Array.isArray(m.files)?m.files:[];
@@ -97,8 +99,10 @@ async function del(i){
 
 /* ---------- lecteur ---------- */
 function closeRd(){
- const r=S.rd;S.tok++;
- if(r){try{r.pdf&&r.pdf.destroy()}catch(e){}if(r.url)try{URL.revokeObjectURL(r.url)}catch(e){}}
+ const r=S.rd;
+ if(r&&r.ex&&r.ex.leave&&!r.ex.leave())return; /* examen en cours : confirmation avant de quitter */
+ S.tok++;
+ if(r){try{r.pdf&&r.pdf.destroy()}catch(e){}try{r.ex&&r.ex.destroy()}catch(e){}if(r.url)try{URL.revokeObjectURL(r.url)}catch(e){}}
  S.rd=null;paint();
  try{if(me()&&me()._off&&navigator.onLine)setTimeout(()=>location.reload(),600)}catch(e){}
 }
@@ -116,6 +120,11 @@ function saveTime(el,key){let last=0;el.addEventListener("timeupdate",()=>{const
  el.addEventListener("pause",()=>lsSet(key,{t:el.currentTime}));el.addEventListener("ended",()=>lsSet(key,{t:0}))}
 function afterRd(){
  const r=S.rd;if(!r)return;const key=rk(r.id,r.f.path);
+ if(r.k==="exam"){
+  const el=document.getElementById("bo-ex");if(!el||r.ex)return;
+  if(!window.BTA_EXAM){el.innerHTML=`<div class="bo-em">${T("Tsy hita ny rakitra bta_offline_exam.js.","Fichier bta_offline_exam.js manquant.")}</div>`;return}
+  r.ex=window.BTA_EXAM.mount(el,{moduleId:r.id,version:(S.ins[r.id]||{}).version,path:r.f.path,blob:r.blob,title:r.f.path});return;
+ }
  if(r.k==="video"||r.k==="audio"){
   const el=document.getElementById("bo-m");if(!el)return;
   const s=lsGet(key);if(s&&s.t>3)el.addEventListener("loadedmetadata",()=>{try{el.currentTime=Math.min(s.t,Math.max(0,(el.duration||s.t)-2))}catch(e){}},{once:true});
@@ -198,7 +207,8 @@ function detailHTML(){
 }
 function readerHTML(){
  const r=S.rd;let h=head(r.title,"BTAOFF.close()");
- if(r.k==="video")h+=`<div class="bo-v"><video id="bo-m" controls playsinline preload="metadata" src="${E(r.url)}"></video></div>`;
+ if(r.k==="exam")h+=`<div id="bo-ex"></div>`;
+ else if(r.k==="video")h+=`<div class="bo-v"><video id="bo-m" controls playsinline preload="metadata" src="${E(r.url)}"></video></div>`;
  else if(r.k==="audio")h+=`<div class="bo-au"><div class="big">🎧</div><b>${E(r.title)}</b><audio id="bo-m" controls preload="metadata" src="${E(r.url)}"></audio></div>`;
  else h+=`<div><div class="bo-pc"><button id="bo-zo" aria-label="zoom -">−</button><button id="bo-pp" aria-label="‹" disabled>‹</button><span id="bo-pl">…</span><button id="bo-pn" aria-label="›" disabled>›</button><button id="bo-zi" aria-label="zoom +">+</button></div><div id="bo-pdf"><div class="bo-pb" id="bo-pb"><canvas id="bo-cv"></canvas></div></div></div>`;
  return h.replace(/^<div class="bo-t">/,'<div class="bo-t" id="bo-rd">');

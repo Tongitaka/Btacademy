@@ -1,0 +1,320 @@
+{
+ "type": "quiz",
+ "title": "Quiz exemple (24 questions, 20 tirées au hasard)",
+ "pass_pct": 70,
+ "count": 20,
+ "questions": [
+  {
+   "id": "q01",
+   "type": "qcm",
+   "text": "Quel raccourci copie la sélection ?",
+   "options": [
+    "Ctrl+V",
+    "Ctrl+X",
+    "Ctrl+Z",
+    "Ctrl+C"
+   ],
+   "answer": 3,
+   "explain": "Bonne réponse : Ctrl+C."
+  },
+  {
+   "id": "q02",
+   "type": "qcm",
+   "text": "Quel raccourci colle le contenu copié ?",
+   "options": [
+    "Ctrl+C",
+    "Ctrl+S",
+    "Ctrl+V",
+    "Ctrl+A"
+   ],
+   "answer": 2,
+   "explain": "Bonne réponse : Ctrl+V."
+  },
+  {
+   "id": "q03",
+   "type": "qcm",
+   "text": "Quel raccourci annule la dernière action ?",
+   "options": [
+    "Ctrl+Y",
+    "Ctrl+Z",
+    "Ctrl+B",
+    "Ctrl+P"
+   ],
+   "answer": 1,
+   "explain": "Bonne réponse : Ctrl+Z."
+  },
+  {
+   "id": "q04",
+   "type": "qcm",
+   "text": "Quel raccourci enregistre un document ?",
+   "options": [
+    "Ctrl+S",
+    "Ctrl+E",
+    "Ctrl+O",
+    "Ctrl+N"
+   ],
+   "answer": 0,
+   "explain": "Bonne réponse : Ctrl+S."
+  },
+  {
+   "id": "q05",
+   "type": "qcm",
+   "text": "Quel raccourci sélectionne tout ?",
+   "options": [
+    "Ctrl+T",
+    "Ctrl+L",
+    "Ctrl+K",
+    "Ctrl+A"
+   ],
+   "answer": 3,
+   "explain": "Bonne réponse : Ctrl+A."
+  },
+  {
+   "id": "q06",
+   "type": "qcm",
+   "text": "Quel raccourci imprime ?",
+   "options": [
+    "Ctrl+I",
+    "Ctrl+D",
+    "Ctrl+P",
+    "Ctrl+M"
+   ],
+   "answer": 2,
+   "explain": "Bonne réponse : Ctrl+P."
+  },
+  {
+   "id": "q07",
+   "type": "qcm",
+   "text": "Quel raccourci met le texte en gras dans Word ?",
+   "options": [
+    "Ctrl+G",
+    "Ctrl+B",
+    "Ctrl+U",
+    "Ctrl+I"
+   ],
+   "answer": 1,
+   "explain": "Bonne réponse : Ctrl+B."
+  },
+  {
+   "id": "q08",
+   "type": "qcm",
+   "text": "Quel raccourci souligne le texte dans Word ?",
+   "options": [
+    "Ctrl+U",
+    "Ctrl+S",
+    "Ctrl+L",
+    "Ctrl+J"
+   ],
+   "answer": 0,
+   "explain": "Bonne réponse : Ctrl+U."
+  },
+  {
+   "id": "q09",
+   "type": "qcm",
+   "text": "Que signifie CPU ?",
+   "options": [
+    "Carte mère",
+    "Mémoire vive",
+    "Disque dur",
+    "Unité centrale de traitement"
+   ],
+   "answer": 3,
+   "explain": "Bonne réponse : Unité centrale de traitement."
+  },
+  {
+   "id": "q10",
+   "type": "qcm",
+   "text": "Que signifie RAM ?",
+   "options": [
+    "Mémoire morte",
+    "Disque dur",
+    "Mémoire vive",
+    "Processeur"
+   ],
+   "answer": 2,
+   "explain": "Bonne réponse : Mémoire vive."
+  },
+  {
+   "id": "q11",
+   "type": "qcm",
+   "text": "Quelle unité vaut 1024 Mo ?",
+   "options": [
+    "1 Ko",
+    "1 Go",
+    "1 To",
+    "1 Mo"
+   ],
+   "answer": 1,
+   "explain": "Bonne réponse : 1 Go."
+  },
+  {
+   "id": "q12",
+   "type": "qcm",
+   "text": "Quel composant stocke les fichiers de façon permanente ?",
+   "options": [
+    "Le disque dur / SSD",
+    "La RAM",
+    "Le processeur",
+    "La carte réseau"
+   ],
+   "answer": 0,
+   "explain": "Bonne réponse : Le disque dur / SSD."
+  },
+  {
+   "id": "q13",
+   "type": "qcm",
+   "text": "Quelle extension est celle d'un document Word moderne ?",
+   "options": [
+    ".xlsx",
+    ".pptx",
+    ".pdf",
+    ".docx"
+   ],
+   "answer": 3,
+   "explain": "Bonne réponse : .docx."
+  },
+  {
+   "id": "q14",
+   "type": "qcm",
+   "text": "Quelle extension est celle d'un classeur Excel moderne ?",
+   "options": [
+    ".docx",
+    ".txt",
+    ".xlsx",
+    ".png"
+   ],
+   "answer": 2,
+   "explain": "Bonne réponse : .xlsx."
+  },
+  {
+   "id": "q15",
+   "type": "qcm",
+   "text": "Quel logiciel sert à créer des présentations ?",
+   "options": [
+    "Excel",
+    "PowerPoint",
+    "Paint",
+    "Notepad"
+   ],
+   "answer": 1,
+   "explain": "Bonne réponse : PowerPoint."
+  },
+  {
+   "id": "q16",
+   "type": "qcm",
+   "text": "Quelle fonction Excel additionne une plage ?",
+   "options": [
+    "SOMME",
+    "MOYENNE",
+    "MAX",
+    "NB"
+   ],
+   "answer": 0,
+   "explain": "Bonne réponse : SOMME."
+  },
+  {
+   "id": "q17",
+   "type": "qcm",
+   "text": "Une formule Excel commence par :",
+   "options": [
+    "+",
+    "#",
+    "$",
+    "="
+   ],
+   "answer": 3,
+   "explain": "Bonne réponse : =."
+  },
+  {
+   "id": "q18",
+   "type": "qcm",
+   "text": "Que signifie Wi-Fi couramment ?",
+   "options": [
+    "Câble Ethernet",
+    "Carte SIM",
+    "Réseau sans fil local",
+    "Bluetooth"
+   ],
+   "answer": 2,
+   "explain": "Bonne réponse : Réseau sans fil local."
+  },
+  {
+   "id": "q19",
+   "type": "qcm",
+   "text": "Que signifie HTTPS ?",
+   "options": [
+    "Hyper Texte Simple",
+    "HTTP sécurisé",
+    "Hôte Transfert Sûr",
+    "Aucune de ces réponses"
+   ],
+   "answer": 1,
+   "explain": "Bonne réponse : HTTP sécurisé."
+  },
+  {
+   "id": "q20",
+   "type": "qcm",
+   "text": "Quel mot de passe est le plus robuste ?",
+   "options": [
+    "Tr0ub4dor&3xK!9",
+    "123456",
+    "password",
+    "azerty"
+   ],
+   "answer": 0,
+   "explain": "Bonne réponse : Tr0ub4dor&3xK!9."
+  },
+  {
+   "id": "q21",
+   "type": "qcm",
+   "text": "Un e-mail inattendu demande votre mot de passe. Que faire ?",
+   "options": [
+    "Répondre vite",
+    "Cliquer sur le lien",
+    "Transférer à tous",
+    "Ne pas répondre et le signaler"
+   ],
+   "answer": 3,
+   "explain": "Bonne réponse : Ne pas répondre et le signaler."
+  },
+  {
+   "id": "q22",
+   "type": "qcm",
+   "text": "Que fait une sauvegarde (backup) ?",
+   "options": [
+    "Accélère le PC",
+    "Supprime les virus",
+    "Garde une copie de vos données",
+    "Augmente la RAM"
+   ],
+   "answer": 2,
+   "explain": "Bonne réponse : Garde une copie de vos données."
+  },
+  {
+   "id": "q23",
+   "type": "qcm",
+   "text": "Quel système est développé par Google pour les téléphones ?",
+   "options": [
+    "Windows",
+    "Android",
+    "iOS",
+    "Linux Mint"
+   ],
+   "answer": 1,
+   "explain": "Bonne réponse : Android."
+  },
+  {
+   "id": "q24",
+   "type": "qcm",
+   "text": "Que fait la touche Suppr/Delete dans un document ?",
+   "options": [
+    "Efface le caractère suivant",
+    "Enregistre",
+    "Imprime",
+    "Ferme Word"
+   ],
+   "answer": 0,
+   "explain": "Bonne réponse : Efface le caractère suivant."
+  }
+ ]
+}

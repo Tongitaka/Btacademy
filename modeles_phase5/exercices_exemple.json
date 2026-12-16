@@ -1,0 +1,70 @@
+{
+ "type": "exercices",
+ "title": {
+  "fr": "Exercices exemple",
+  "mg": "Fanazaran-tena (modely)"
+ },
+ "pass_pct": 60,
+ "intro": "QCM simples, QCM multiples et réponses écrites.",
+ "questions": [
+  {
+   "id": "e1",
+   "type": "qcm",
+   "text": "Combien font 8 bits ?",
+   "options": [
+    "1 octet",
+    "1 Ko",
+    "1 Mo"
+   ],
+   "answer": 0,
+   "explain": "8 bits = 1 octet."
+  },
+  {
+   "id": "e2",
+   "type": "qcm",
+   "multi": true,
+   "text": "Lesquels sont des périphériques d'entrée ?",
+   "options": [
+    "Clavier",
+    "Imprimante",
+    "Souris",
+    "Écran"
+   ],
+   "answer": [
+    0,
+    2
+   ],
+   "points": 2,
+   "explain": "Clavier et souris envoient des données à l'ordinateur."
+  },
+  {
+   "id": "e3",
+   "type": "texte",
+   "text": "Quelle fonction Excel calcule la moyenne ? (un mot)",
+   "answer": [
+    "MOYENNE",
+    "moyenne()"
+   ],
+   "explain": "=MOYENNE(A1:A10)"
+  },
+  {
+   "id": "e4",
+   "type": "texte",
+   "text": "Quel est le protocole sécurisé du web ? (sigle)",
+   "answer": [
+    "https"
+   ]
+  },
+  {
+   "id": "e5",
+   "type": "qcm",
+   "text": "Quel logiciel est un navigateur ?",
+   "options": [
+    "Chrome",
+    "Excel",
+    "Paint"
+   ],
+   "answer": 0
+  }
+ ]
+}

@@ -1,0 +1,60 @@
+{
+ "type": "examen",
+ "title": "Examen exemple (10 min)",
+ "duration_min": 10,
+ "pass_pct": 70,
+ "intro": "Aucune correction n'est affichée sur le téléphone : le serveur corrige quand Internet revient.",
+ "questions": [
+  {
+   "id": "x1",
+   "type": "qcm",
+   "text": "Quelle touche supprime le caractère à gauche du curseur ?",
+   "options": [
+    "Retour arrière",
+    "Entrée",
+    "Tab"
+   ],
+   "answer": 0,
+   "points": 2
+  },
+  {
+   "id": "x2",
+   "type": "qcm",
+   "multi": true,
+   "text": "Quelles extensions sont des images ?",
+   "options": [
+    ".png",
+    ".mp3",
+    ".jpg",
+    ".docx"
+   ],
+   "answer": [
+    0,
+    2
+   ],
+   "points": 3
+  },
+  {
+   "id": "x3",
+   "type": "texte",
+   "text": "Que signifie « USB » ? Donnez le mot « Bus ».",
+   "answer": [
+    "bus"
+   ],
+   "points": 1
+  },
+  {
+   "id": "x4",
+   "type": "qcm",
+   "text": "Combien d'octets dans 1 Ko (système binaire) ?",
+   "options": [
+    "1000",
+    "1024",
+    "512"
+   ],
+   "answer": 1,
+   "points": 2
+  }
+ ],
+ "course_idx": 0
+}

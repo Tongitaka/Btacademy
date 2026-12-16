@@ -1,0 +1,33 @@
+PHASE 5 - Quiz, exercices et examens hors ligne (BTA x OFFLINE CONNECT)
+=======================================================================
+Décisions appliquées
+- Les exercices/examens sont des fichiers JSON DANS le module (R2, avec PDF/vidéo) : ils se téléchargent avec lui (SHA-256 vérifié).
+- Les résultats sont gardés sur le téléphone et envoyés AUTOMATIQUEMENT dès qu'Internet revient (délai croissant, sans doublon : attempt_id unique).
+- Le SERVEUR corrige. Examen : aucune correction ni corrigé n'est stocké sur le téléphone (le corrigé est retiré du fichier à l'envoi par l'admin).
+- Examen : chrono. Échéance absolue : il continue si l'élève quitte l'écran ; à 0 les réponses partent seules.
+- Seuls les QUIZ sont tirés au hasard : 20 questions du lot (ordre des réponses mélangé aussi). Exercices et examen : ordre fixe.
+- EXAMEN = 1 SEULE tentative. Si le score serveur < pass_pct (ou hors délai) : le cours "course_idx" repart à 0 %, les quiz sont à refaire,
+  puis une nouvelle tentative d'examen est permise. Tant que le résultat n'est pas reçu (hors ligne), l'examen reste bloqué.
+- Quiz hors ligne existants (progression) : inchangés (déjà gérés).
+
+1) SQL (une fois) : supabase/bta_attempts.sql  -> Supabase > SQL Editor > Run
+   Crée bta_exam_keys (corrigés, admin seulement), bta_attempts, bta_attempt_submit(p jsonb). Aucune table existante modifiée.
+
+2) Publier un module avec exercices : https://bta-modules.<...>.workers.dev/admin  (même page qu'avant)
+   - Le NOM du fichier doit commencer par : quiz / exercices / examen (ex. quiz_word.json, examen_final.json) et "type" doit correspondre.
+   - La page vérifie le JSON, envoie le corrigé à la base, et pour un EXAMEN retire "answer" et "explain" du fichier publié.
+   - Modèles prêts : modeles_phase5/quiz_exemple.json (24 questions -> 20 tirées), exercices_exemple.json, examen_exemple.json.
+
+3) Format JSON
+   { "type":"quiz|exercices|examen", "title":"..." ou {"mg":"..","fr":".."}, "intro":"...", "pass_pct":70,
+     "count":20 (quiz), "duration_min":30 (examen), "course_idx":0 (examen : index du cours dans l'app, 0=Word, 1=Excel...),
+     "questions":[
+       {"id":"q1","type":"qcm","text":"...","options":["a","b","c"],"answer":1,"points":1,"explain":"..."},
+       {"id":"q2","type":"qcm","multi":true,"text":"...","options":[...],"answer":[0,2]},
+       {"id":"q3","type":"texte","text":"...","answer":["réponse","autre forme acceptée"]} ] }
+   Textes/options/explain : chaîne simple OU {"mg":"..","fr":".."}. "answer" = index à partir de 0. Réponses écrites : sans accents/majuscules/espaces en trop.
+
+4) Côté élève : Cours > Modules hors ligne > module installé > fichier ✍️. Écran de départ : tentatives précédentes + état d'envoi.
+
+Phase 6 (à venir) : file d'envoi générale (progression, notes, déverrouillage du module suivant, notification « Sync terminée »).
+Ici seul l'envoi des tentatives est fait.
