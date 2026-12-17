@@ -46,6 +46,10 @@ jobs:
               open(p,"w").write(s)
           PY
       - run: npx cap sync android
+      - name: Plugin BtaConnect (liaison Offline Connect)
+        run: |
+          cp native/BtaConnectPlugin.java native/MainActivity.java android/app/src/main/java/mg/brieville/academy/
+          sed -i 's#<application#<queries><package android:name="mg.offlineconnect.app"/></queries>\n    <application#' android/app/src/main/AndroidManifest.xml
       - name: Version (versionCode = numéro du build)
         run: |
           G=android/app/build.gradle
