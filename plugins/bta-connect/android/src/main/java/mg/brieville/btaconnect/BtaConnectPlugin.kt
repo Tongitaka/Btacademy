@@ -102,7 +102,7 @@ class BtaConnectPlugin : Plugin() {
             client?.stopAdvertising()
             client?.stopDiscovery()
             client?.stopAllEndpoints()
-        } catch (_: Exception) {
+        } catch (e: Exception) {
         }
         running = false
         peers.clear()
