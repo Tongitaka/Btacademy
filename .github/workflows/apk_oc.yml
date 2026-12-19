@@ -53,6 +53,16 @@ jobs:
           G=android/app/build.gradle
           sed -i "s/versionCode [0-9]*/versionCode ${{ github.run_number }}/; s/versionName \"[^\"]*\"/versionName \"1.0.${{ github.run_number }}\"/" $G
           grep -n "versionCode\|versionName" $G
+      - name: Miroir Maven Central (evite les erreurs 429 des serveurs GitHub)
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/mirror.gradle <<'EOF'
+          allprojects {
+            buildscript { repositories { maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' } } }
+            repositories { maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' } }
+          }
+          EOF
+          cat ~/.gradle/init.d/mirror.gradle
       - name: Build debug
         run: |
           cd android && chmod +x gradlew
