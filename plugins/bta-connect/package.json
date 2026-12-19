@@ -1,0 +1,10 @@
+{
+  "name": "bta-connect",
+  "version": "0.1.0",
+  "description": "BTA Connect : moteur natif OFFLINE CONNECT (Nearby) pour Brieville Tech Academy",
+  "main": "index.js",
+  "files": ["android/src/main/", "android/build.gradle", "index.js"],
+  "capacitor": { "android": { "src": "android" } },
+  "license": "UNLICENSED",
+  "private": true
+}
