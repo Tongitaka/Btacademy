@@ -1,12 +1,21 @@
 package mg.brieville.btaconnect
 
 import android.Manifest
+import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothManager
+import android.content.Context
+import android.content.Intent
+import android.location.LocationManager
+import android.net.wifi.WifiManager
 import android.os.Build
+import android.provider.Settings
+import androidx.activity.result.ActivityResult
 import com.getcapacitor.JSObject
 import com.getcapacitor.PermissionState
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
+import com.getcapacitor.annotation.ActivityCallback
 import com.getcapacitor.annotation.CapacitorPlugin
 import com.getcapacitor.annotation.Permission
 import com.getcapacitor.annotation.PermissionCallback
@@ -57,6 +66,104 @@ class BtaConnectPlugin : Plugin() {
 
     private fun playServicesOk(): Boolean =
         GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(context) == ConnectionResult.SUCCESS
+
+
+    /* ---------- état des radios (Bluetooth / Wi-Fi / Localisation) ---------- */
+
+    private fun btExists(): Boolean = try {
+        (context.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager).adapter != null
+    } catch (e: Exception) {
+        false
+    }
+
+    private fun btOn(): Boolean = try {
+        (context.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager).adapter?.isEnabled == true
+    } catch (e: SecurityException) {
+        true
+    } catch (e: Exception) {
+        false
+    }
+
+    private fun wifiOn(): Boolean = try {
+        (context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager).isWifiEnabled
+    } catch (e: Exception) {
+        false
+    }
+
+    private fun locOn(): Boolean = try {
+        val lm = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        if (Build.VERSION.SDK_INT >= 28) lm.isLocationEnabled
+        else lm.isProviderEnabled(LocationManager.GPS_PROVIDER) || lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
+    } catch (e: Exception) {
+        false
+    }
+
+    @PluginMethod
+    fun radios(call: PluginCall) {
+        val r = JSObject()
+        r.put("btExists", btExists())
+        r.put("bluetooth", btOn())
+        r.put("wifi", wifiOn())
+        r.put("location", locOn())
+        r.put("locationNeeded", Build.VERSION.SDK_INT <= 32)
+        call.resolve(r)
+    }
+
+    /** Demande au système d'activer le Bluetooth (boîte de dialogue Android). */
+    @PluginMethod
+    fun enableBluetooth(call: PluginCall) {
+        if (!btExists()) {
+            call.reject("bluetooth_absent")
+            return
+        }
+        if (btOn()) {
+            val r = JSObject()
+            r.put("enabled", true)
+            call.resolve(r)
+            return
+        }
+        if (Build.VERSION.SDK_INT >= 31 && getPermissionState("bt") != PermissionState.GRANTED) {
+            requestPermissionForAliases(arrayOf("bt"), call, "btPermissionDone")
+            return
+        }
+        launchBtEnable(call)
+    }
+
+    @PermissionCallback
+    private fun btPermissionDone(call: PluginCall) {
+        if (getPermissionState("bt") == PermissionState.GRANTED) launchBtEnable(call) else call.reject("permission_refusee")
+    }
+
+    private fun launchBtEnable(call: PluginCall) {
+        startActivityForResult(call, Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE), "btEnableDone")
+    }
+
+    @ActivityCallback
+    private fun btEnableDone(call: PluginCall?, result: ActivityResult) {
+        if (call == null) return
+        val r = JSObject()
+        r.put("enabled", btOn())
+        call.resolve(r)
+    }
+
+    /** Ouvre les réglages Android voulus : wifi, location, bluetooth. */
+    @PluginMethod
+    fun openSettings(call: PluginCall) {
+        val action = when (call.getString("what")) {
+            "wifi" -> if (Build.VERSION.SDK_INT >= 29) Settings.Panel.ACTION_WIFI else Settings.ACTION_WIFI_SETTINGS
+            "location" -> Settings.ACTION_LOCATION_SOURCE_SETTINGS
+            "bluetooth" -> Settings.ACTION_BLUETOOTH_SETTINGS
+            else -> Settings.ACTION_SETTINGS
+        }
+        try {
+            val i = Intent(action)
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(i)
+            call.resolve()
+        } catch (e: Exception) {
+            call.reject("reglages")
+        }
+    }
 
     @PluginMethod
     fun status(call: PluginCall) {

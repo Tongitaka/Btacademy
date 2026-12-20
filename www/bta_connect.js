@@ -32,7 +32,7 @@ css.textContent=`nav.n7 button{width:46px;height:46px}nav.n7 .sv{width:20px;heig
 document.head.appendChild(css);
 
 /* ---------- état ---------- */
-const S={running:false,busy:false,peers:{},conn:{},req:null,chat:null,err:"",st:null,log:[],unread:{},hooked:false};
+const S={radio:null,rj:"",running:false,busy:false,peers:{},conn:{},req:null,chat:null,err:"",st:null,log:[],unread:{},hooked:false};
 const key=()=>"bta_ocmsg_"+((me()||{}).id||"x");
 const load=()=>{try{return JSON.parse(localStorage.getItem(key())||"{}")||{}}catch(e){return {}}};
 const save=h=>{try{localStorage.setItem(key(),JSON.stringify(h))}catch(e){}};
@@ -43,6 +43,8 @@ function note(t){S.log.unshift(new Date().toLocaleTimeString()+" "+t);S.log=S.lo
 function friendly(e){
  const m=String((e&&(e.message||e))||"");const c=(m.match(/\b(8\d{3}|13|15)\b/)||[])[1];
  if(/permission_refusee/.test(m))return T("Ekeo ny fahazoan-dalana Bluetooth/Appareils à proximité/Toerana.","Autorisez Bluetooth / Appareils à proximité / Localisation.");
+ if(/bluetooth_absent/.test(m))return T("Tsy misy Bluetooth ao amin'ity finday ity.","Cet appareil n'a pas de Bluetooth.");
+ if(/reglages/.test(m))return T("Tsy azo nosokafana ny fandrafetana.","Impossible d'ouvrir les réglages.");
  if(/play_services/.test(m))return T("Mila Google Play Services ity fanamarihana ity.","Google Play Services est requis pour cette fonction.");
  if(c==="8007")return T("Tsy mandeha ny radio. Alefaso ny Bluetooth, ny Wi-Fi ary ny Toerana (Localisation), avy eo avereno.","Radio indisponible. Activez Bluetooth, Wi-Fi et Localisation, puis réessayez.");
  if(c==="8001"||c==="8002")return T("Efa mandeha ny fikarohana.","La recherche est déjà active.");
@@ -70,8 +72,16 @@ function hook(){
 
 /* ---------- actions ---------- */
 async function refresh(){try{S.st=await P().status();S.running=!!S.st.running}catch(e){S.st={err:String(e.message||e)}}}
+async function checkRadios(){try{const r=await P().radios();const j=JSON.stringify(r);const ch=j!==S.rj;S.rj=j;S.radio=r;return ch}catch(e){return false}}
+const missing=()=>{const r=S.radio,m=[];if(!r)return m;if(r.btExists&&!r.bluetooth)m.push("bt");if(r.locationNeeded&&!r.location)m.push("loc");return m};
+async function enableBt(){S.err="";try{await P().enableBluetooth()}catch(e){S.err=friendly(e)}await checkRadios();paint()}
+function openSet(what){P().openSettings({what}).catch(e=>{S.err=friendly(e);paint()})}
 async function start(){
  if(S.busy)return;S.busy=true;S.err="";paint();
+ await checkRadios();
+ if(S.radio&&S.radio.btExists&&!S.radio.bluetooth){await enableBt();await checkRadios()}
+ const mi=missing();
+ if(mi.length){S.busy=false;S.err=mi.includes("bt")?T("Tsy mbola mandeha ny Bluetooth. Alefaso azy dia tsindrio Alefaso indray.","Le Bluetooth est toujours éteint. Activez-le puis appuyez de nouveau sur Démarrer."):T("Alefaso ny Toerana (Localisation) dia tsindrio Alefaso indray.","Activez la Localisation puis appuyez de nouveau sur Démarrer.");paint();return}
  try{await P().start({name:myName()});S.running=true;note("démarré")}
  catch(e){S.err=friendly(e);note("erreur : "+(e.message||e))}
  S.busy=false;await refresh();paint();
@@ -88,7 +98,7 @@ async function send(){
 }
 function openChat(id){S.chat={id,name:S.conn[id]||S.peers[id]||id};delete S.unread[S.chat.name];dot();paint()}
 function closeChat(){S.chat=null;paint()}
-function open(){tab="oc";try{view=null}catch(e){}hook();try{render()}catch(e){}refresh().then(paint)}
+function open(){tab="oc";try{view=null}catch(e){}hook();try{render()}catch(e){}refresh().then(()=>checkRadios()).then(paint)}
 const dot=()=>{const b=document.getElementById("oc-dot");if(b)b.style.display=Object.keys(S.unread).length?"block":"none"};
 
 /* ---------- affichage ---------- */
@@ -97,9 +107,20 @@ function msgsHTML(){const h=(load()[S.chat.name]||[]);
  return h.map(m=>"<div class='oc-m "+(m.w==="me"?"me":"th")+"'>"+E(m.t)+"<small>"+new Date(m.ts).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})+"</small></div>").join("")||"<div class='oc-n' style='text-align:center'>"+T("Mbola tsy misy hafatra.","Aucun message pour l'instant.")+"</div>"}
 function drawMsgs(){const b=document.getElementById("oc-ms");if(b){b.innerHTML=msgsHTML();b.scrollTop=b.scrollHeight}}
 function head(title,back){return "<div class='oc-t'>"+(back?"<button class='ib' onclick='"+back+"' aria-label='retour'>‹</button>":"")+"<h1>"+E(title)+"</h1></div>"}
+function radioHTML(){
+ const r=S.radio;if(!r)return "";
+ if(!missing().length&&r.wifi)return "<p class='oc-n' style='margin:0 0 8px'>✅ Bluetooth · Wi-Fi"+(r.locationNeeded?" · "+T("Toerana","Localisation"):"")+"</p>";
+ const row=(ok,label,hint,btn)=>"<div class='oc-r'><div><b>"+(ok?"✅ ":"⚠️ ")+label+"</b>"+(ok?"":"<small>"+hint+"</small>")+"</div>"+(ok?"":btn)+"</div>";
+ let h="<div class='oc-c'>";
+ h+=r.btExists?row(r.bluetooth,"Bluetooth",T("Tsy mandeha. Ilaina mba hahitana finday hafa.","Éteint. Nécessaire pour trouver d'autres téléphones."),"<button class='oc-b' onclick='BTAOC.enableBt()'>"+T("Alefaso","Activer")+"</button>")
+  :row(false,"Bluetooth",T("Tsy misy Bluetooth ao amin'ity finday ity.","Cet appareil n'a pas de Bluetooth."),"");
+ h+=row(r.wifi,"Wi-Fi",T("Soso-kevitra (haingana kokoa ny famindrana).","Recommandé (transferts plus rapides)."),"<button class='oc-b s' onclick='BTAOC.openSet(\"wifi\")'>"+T("Alefaso","Activer")+"</button>");
+ if(r.locationNeeded)h+=row(r.location,T("Toerana","Localisation"),T("Ilaina amin'ny Android 12 sy ambany mba hahitana finday akaiky.","Requise sur Android 12 et moins pour détecter les appareils proches."),"<button class='oc-b' onclick='BTAOC.openSet(\"location\")'>"+T("Alefaso","Activer")+"</button>");
+ return h+"</div>";
+}
 function listHTML(){
  const st=S.st||{};
- let h=head("Offline Connect","go(\"home\")");
+ let h=head("Offline Connect","go(\"home\")")+radioHTML();
  h+="<div class='oc-c'><div class='oc-r'><div><b>"+(S.running?T("Mandeha ny fikarohana","Recherche active"):T("Tsy mandeha","Arrêté"))+"</b><small>"
    +T("Alefaso ny Bluetooth, Wi-Fi ary Toerana. Tsy mila Internet.","Activez Bluetooth, Wi-Fi et Localisation. Aucun Internet requis.")+"</small></div>"
    +(S.running?"<button class='oc-b s' onclick='BTAOC.stop()'>"+T("Atsaharo","Arrêter")+"</button>":"<button class='oc-b' "+(S.busy?"disabled":"")+" onclick='BTAOC.start()'>"+(S.busy?"…":T("Alefaso","Démarrer"))+"</button>")+"</div>"
@@ -158,7 +179,8 @@ const b0=window.goBack;
 if(typeof b0==="function")window.goBack=function(){
  try{if(curTab()==="oc"){if(S.chat){closeChat();return true}go("home");return true}}catch(e){}
  return b0.apply(this,arguments)};
-window.addEventListener("online",()=>{});
-window.BTAOC={open,start,stop,connect,accept,rejectReq,disc,chat:openChat,closeChat,send};
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&curTab()==="oc"&&!S.chat)checkRadios().then(paint)});
+setInterval(()=>{if(curTab()==="oc"&&!S.chat&&!document.hidden)checkRadios().then(ch=>{if(ch)paint()})},2500);
+window.BTAOC={open,enableBt,openSet,start,stop,connect,accept,rejectReq,disc,chat:openChat,closeChat,send};
 window.BTA_CONNECT={status:()=>P().status(),start:n=>P().start({name:n||myName()}),stop:()=>P().stop(),on:(e,f)=>P().addListener(e,f)};
 })();
