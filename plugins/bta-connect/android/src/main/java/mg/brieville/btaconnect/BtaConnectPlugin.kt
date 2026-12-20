@@ -21,12 +21,14 @@ import com.google.android.gms.nearby.connection.ConnectionsClient
 import com.google.android.gms.nearby.connection.DiscoveredEndpointInfo
 import com.google.android.gms.nearby.connection.DiscoveryOptions
 import com.google.android.gms.nearby.connection.EndpointDiscoveryCallback
+import com.google.android.gms.nearby.connection.Payload
+import com.google.android.gms.nearby.connection.PayloadCallback
+import com.google.android.gms.nearby.connection.PayloadTransferUpdate
 import com.google.android.gms.nearby.connection.Strategy
 
 /**
- * Squelette BTA Connect (étape 1) : découverte de proximité uniquement.
- * Aucune connexion, aucun message, aucun appel : on vérifie d'abord que l'APK se construit
- * et que deux téléphones se voient. Le moteur complet d'OFFLINE CONNECT sera repris ensuite.
+ * BTA Connect, étape 2 : découverte + connexion confirmée par code + messages texte directs.
+ * Pas encore : identité BTA/certificat, groupes, mesh, appels, service au premier plan.
  */
 @CapacitorPlugin(
     name = "BtaConnect",
@@ -42,8 +44,9 @@ class BtaConnectPlugin : Plugin() {
     private var running = false
     private var client: ConnectionsClient? = null
     private val peers = HashMap<String, String>()
+    private val names = HashMap<String, String>()
+    private val connected = HashSet<String>()
 
-    /** Permissions à demander selon la version d'Android (même logique que OC V11). */
     private fun aliases(): Array<String> = when {
         Build.VERSION.SDK_INT >= 33 -> arrayOf("bt", "wifi")
         Build.VERSION.SDK_INT >= 31 -> arrayOf("legacy", "bt")
@@ -63,6 +66,7 @@ class BtaConnectPlugin : Plugin() {
         r.put("permissions", granted())
         r.put("running", running)
         r.put("peers", peers.size)
+        r.put("connected", connected.size)
         call.resolve(r)
     }
 
@@ -92,6 +96,71 @@ class BtaConnectPlugin : Plugin() {
         call.resolve(r)
     }
 
+    /** Demande de connexion à un appareil découvert. Le code de vérification arrive par l'événement connRequest. */
+    @PluginMethod
+    fun connect(call: PluginCall) {
+        val c = client
+        val id = call.getString("id")
+        if (c == null || id == null) {
+            call.reject("non_demarre")
+            return
+        }
+        val name = (call.getString("name") ?: "BTA").take(40)
+        c.requestConnection(name, id, lifecycle)
+            .addOnSuccessListener { call.resolve() }
+            .addOnFailureListener { call.reject("connexion: " + (it.message ?: "?")) }
+    }
+
+    @PluginMethod
+    fun accept(call: PluginCall) {
+        val c = client
+        val id = call.getString("id")
+        if (c == null || id == null) {
+            call.reject("non_demarre")
+            return
+        }
+        c.acceptConnection(id, payloads)
+            .addOnSuccessListener { call.resolve() }
+            .addOnFailureListener { call.reject("accept: " + (it.message ?: "?")) }
+    }
+
+    @PluginMethod
+    fun reject(call: PluginCall) {
+        val c = client
+        val id = call.getString("id")
+        if (c == null || id == null) {
+            call.reject("non_demarre")
+            return
+        }
+        c.rejectConnection(id)
+            .addOnSuccessListener { call.resolve() }
+            .addOnFailureListener { call.reject("refus: " + (it.message ?: "?")) }
+    }
+
+    @PluginMethod
+    fun disconnect(call: PluginCall) {
+        val id = call.getString("id")
+        if (id != null) {
+            client?.disconnectFromEndpoint(id)
+            connected.remove(id)
+        }
+        call.resolve()
+    }
+
+    @PluginMethod
+    fun send(call: PluginCall) {
+        val c = client
+        val id = call.getString("id")
+        val text = call.getString("text")
+        if (c == null || id == null || text == null || !connected.contains(id)) {
+            call.reject("non_connecte")
+            return
+        }
+        c.sendPayload(id, Payload.fromBytes(text.take(2000).toByteArray(Charsets.UTF_8)))
+            .addOnSuccessListener { call.resolve() }
+            .addOnFailureListener { call.reject("envoi: " + (it.message ?: "?")) }
+    }
+
     override fun handleOnDestroy() {
         halt()
         super.handleOnDestroy()
@@ -106,16 +175,54 @@ class BtaConnectPlugin : Plugin() {
         }
         running = false
         peers.clear()
+        names.clear()
+        connected.clear()
     }
 
     private val lifecycle = object : ConnectionLifecycleCallback() {
-        // Étape 1 : on ne se connecte à personne.
         override fun onConnectionInitiated(endpointId: String, info: ConnectionInfo) {
-            client?.rejectConnection(endpointId)
+            names[endpointId] = info.endpointName
+            val o = JSObject()
+            o.put("id", endpointId)
+            o.put("name", info.endpointName)
+            o.put("code", info.authenticationDigits)
+            o.put("incoming", info.isIncomingConnection)
+            notifyListeners("connRequest", o)
         }
 
-        override fun onConnectionResult(endpointId: String, result: ConnectionResolution) {}
-        override fun onDisconnected(endpointId: String) {}
+        override fun onConnectionResult(endpointId: String, result: ConnectionResolution) {
+            val ok = result.status.isSuccess
+            if (ok) connected.add(endpointId)
+            val o = JSObject()
+            o.put("id", endpointId)
+            o.put("name", names[endpointId] ?: peers[endpointId] ?: endpointId)
+            o.put("ok", ok)
+            o.put("code", result.status.statusCode)
+            notifyListeners("connResult", o)
+        }
+
+        override fun onDisconnected(endpointId: String) {
+            connected.remove(endpointId)
+            val o = JSObject()
+            o.put("id", endpointId)
+            o.put("name", names[endpointId] ?: peers[endpointId] ?: endpointId)
+            notifyListeners("disconnected", o)
+        }
+    }
+
+    private val payloads = object : PayloadCallback() {
+        override fun onPayloadReceived(endpointId: String, payload: Payload) {
+            if (payload.type != Payload.Type.BYTES) return
+            val bytes = payload.asBytes() ?: return
+            val o = JSObject()
+            o.put("id", endpointId)
+            o.put("name", names[endpointId] ?: peers[endpointId] ?: endpointId)
+            o.put("text", String(bytes, Charsets.UTF_8))
+            o.put("ts", System.currentTimeMillis())
+            notifyListeners("message", o)
+        }
+
+        override fun onPayloadTransferUpdate(endpointId: String, update: PayloadTransferUpdate) {}
     }
 
     private val discovery = object : EndpointDiscoveryCallback() {
