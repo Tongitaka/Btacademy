@@ -76,13 +76,26 @@ async function checkRadios(){try{const r=await P().radios();const j=JSON.stringi
 const missing=()=>{const r=S.radio,m=[];if(!r)return m;if(r.btExists&&!r.bluetooth)m.push("bt");if(r.locationNeeded&&!r.location)m.push("loc");return m};
 async function enableBt(){S.err="";try{await P().enableBluetooth()}catch(e){S.err=friendly(e)}await checkRadios();paint()}
 function openSet(what){P().openSettings({what}).catch(e=>{S.err=friendly(e);paint()})}
+async function syncNative(){
+ try{
+  const ib=await P().drainInbox(),items=ib.items||[];
+  items.forEach(m=>{addMsg(m.name,"th",m.text,m.ts);if(!(S.chat&&S.chat.id===m.id&&curTab()==="oc"))S.unread[m.name]=(S.unread[m.name]||0)+1});
+  if(items.length)dot();
+  const pr=await P().pendingRequests();
+  if(!S.req&&(pr.items||[]).length)S.req=pr.items[0];
+  const st=await P().status();S.st=st;S.running=!!st.running;
+  if(st.connectedList){const c={};st.connectedList.forEach(x=>{c[x.id]=x.name});S.conn=c}
+  if(st.peersList){const q={};st.peersList.forEach(x=>{q[x.id]=x.name});S.peers=q}
+  if(S.chat&&!S.conn[S.chat.id]&&!S.running)S.chat=null;
+ }catch(e){}
+}
 async function start(){
  if(S.busy)return;S.busy=true;S.err="";paint();
  await checkRadios();
  if(S.radio&&S.radio.btExists&&!S.radio.bluetooth){await enableBt();await checkRadios()}
  const mi=missing();
  if(mi.length){S.busy=false;S.err=mi.includes("bt")?T("Tsy mbola mandeha ny Bluetooth. Alefaso azy dia tsindrio Alefaso indray.","Le Bluetooth est toujours éteint. Activez-le puis appuyez de nouveau sur Démarrer."):T("Alefaso ny Toerana (Localisation) dia tsindrio Alefaso indray.","Activez la Localisation puis appuyez de nouveau sur Démarrer.");paint();return}
- try{await P().start({name:myName()});S.running=true;note("démarré")}
+ try{await P().start({name:myName()});S.running=true;note("démarré");if(!S.notifAsked){S.notifAsked=true;P().requestNotifications().catch(()=>{})}}
  catch(e){S.err=friendly(e);note("erreur : "+(e.message||e))}
  S.busy=false;await refresh();paint();
 }
@@ -98,7 +111,7 @@ async function send(){
 }
 function openChat(id){S.chat={id,name:S.conn[id]||S.peers[id]||id};delete S.unread[S.chat.name];dot();paint()}
 function closeChat(){S.chat=null;paint()}
-function open(){tab="oc";try{view=null}catch(e){}hook();try{render()}catch(e){}refresh().then(()=>checkRadios()).then(paint)}
+function open(){tab="oc";try{view=null}catch(e){}hook();try{render()}catch(e){}try{P().clearNotifications()}catch(e){}syncNative().then(()=>checkRadios()).then(paint)}
 const dot=()=>{const b=document.getElementById("oc-dot");if(b)b.style.display=Object.keys(S.unread).length?"block":"none"};
 
 /* ---------- affichage ---------- */
@@ -179,8 +192,9 @@ const b0=window.goBack;
 if(typeof b0==="function")window.goBack=function(){
  try{if(curTab()==="oc"){if(S.chat){closeChat();return true}go("home");return true}}catch(e){}
  return b0.apply(this,arguments)};
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&curTab()==="oc"&&!S.chat)checkRadios().then(paint)});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)return;syncNative().then(()=>{dot();if(curTab()==="oc"&&!S.chat)return checkRadios().then(paint);paint()})});
 setInterval(()=>{if(curTab()==="oc"&&!S.chat&&!document.hidden)checkRadios().then(ch=>{if(ch)paint()})},2500);
+hook();syncNative().then(()=>dot());
 window.BTAOC={open,enableBt,openSet,start,stop,connect,accept,rejectReq,disc,chat:openChat,closeChat,send};
 window.BTA_CONNECT={status:()=>P().status(),start:n=>P().start({name:n||myName()}),stop:()=>P().stop(),on:(e,f)=>P().addListener(e,f)};
 })();

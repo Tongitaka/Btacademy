@@ -9,7 +9,9 @@ import android.location.LocationManager
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.provider.Settings
+import androidx.core.content.ContextCompat
 import androidx.activity.result.ActivityResult
+import com.getcapacitor.JSArray
 import com.getcapacitor.JSObject
 import com.getcapacitor.PermissionState
 import com.getcapacitor.Plugin
@@ -44,7 +46,8 @@ import com.google.android.gms.nearby.connection.Strategy
     permissions = [
         Permission(alias = "legacy", strings = [Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION]),
         Permission(alias = "bt", strings = ["android.permission.BLUETOOTH_SCAN", "android.permission.BLUETOOTH_ADVERTISE", "android.permission.BLUETOOTH_CONNECT"]),
-        Permission(alias = "wifi", strings = ["android.permission.NEARBY_WIFI_DEVICES"])
+        Permission(alias = "wifi", strings = ["android.permission.NEARBY_WIFI_DEVICES"]),
+        Permission(alias = "notif", strings = ["android.permission.POST_NOTIFICATIONS"])
     ]
 )
 class BtaConnectPlugin : Plugin() {
@@ -55,6 +58,8 @@ class BtaConnectPlugin : Plugin() {
     private val peers = HashMap<String, String>()
     private val names = HashMap<String, String>()
     private val connected = HashSet<String>()
+    private val pending = HashMap<String, JSObject>()
+    private var visible = true
 
     private fun aliases(): Array<String> = when {
         Build.VERSION.SDK_INT >= 33 -> arrayOf("bt", "wifi")
@@ -165,6 +170,75 @@ class BtaConnectPlugin : Plugin() {
         }
     }
 
+
+    /* ---------- arrière-plan : boîte de réception, demandes en attente, notifications ---------- */
+
+    override fun handleOnPause() {
+        visible = false
+        super.handleOnPause()
+    }
+
+    override fun handleOnResume() {
+        visible = true
+        super.handleOnResume()
+    }
+
+    /** Messages reçus pendant que l'interface était en pause. */
+    @PluginMethod
+    fun drainInbox(call: PluginCall) {
+        val r = JSObject()
+        r.put("items", OcStore.drain(context))
+        call.resolve(r)
+    }
+
+    /** Demandes de connexion arrivées en arrière-plan et pas encore traitées. */
+    @PluginMethod
+    fun pendingRequests(call: PluginCall) {
+        val arr = JSArray()
+        for (o in pending.values) arr.put(o)
+        val r = JSObject()
+        r.put("items", arr)
+        call.resolve(r)
+    }
+
+    @PluginMethod
+    fun clearNotifications(call: PluginCall) {
+        OcNotif.clearAll(context)
+        call.resolve()
+    }
+
+    @PluginMethod
+    fun requestNotifications(call: PluginCall) {
+        if (Build.VERSION.SDK_INT >= 33 && getPermissionState("notif") != PermissionState.GRANTED) {
+            requestPermissionForAlias("notif", call, "notifDone")
+            return
+        }
+        val r = JSObject()
+        r.put("granted", true)
+        call.resolve(r)
+    }
+
+    @PermissionCallback
+    private fun notifDone(call: PluginCall) {
+        val r = JSObject()
+        r.put("granted", getPermissionState("notif") == PermissionState.GRANTED)
+        call.resolve(r)
+    }
+
+    private fun startKeepAlive() {
+        try {
+            ContextCompat.startForegroundService(context, Intent(context, OcService::class.java))
+        } catch (e: Exception) {
+        }
+    }
+
+    private fun stopKeepAlive() {
+        try {
+            context.stopService(Intent(context, OcService::class.java))
+        } catch (e: Exception) {
+        }
+    }
+
     @PluginMethod
     fun status(call: PluginCall) {
         val r = JSObject()
@@ -174,6 +248,22 @@ class BtaConnectPlugin : Plugin() {
         r.put("running", running)
         r.put("peers", peers.size)
         r.put("connected", connected.size)
+        val cl = JSArray()
+        for (id in connected) {
+            val o = JSObject()
+            o.put("id", id)
+            o.put("name", names[id] ?: peers[id] ?: id)
+            cl.put(o)
+        }
+        r.put("connectedList", cl)
+        val pl = JSArray()
+        for ((id, nm) in peers) {
+            val o = JSObject()
+            o.put("id", id)
+            o.put("name", nm)
+            pl.put(o)
+        }
+        r.put("peersList", pl)
         call.resolve(r)
     }
 
@@ -284,6 +374,8 @@ class BtaConnectPlugin : Plugin() {
         peers.clear()
         names.clear()
         connected.clear()
+        pending.clear()
+        stopKeepAlive()
     }
 
     private val lifecycle = object : ConnectionLifecycleCallback() {
@@ -294,10 +386,13 @@ class BtaConnectPlugin : Plugin() {
             o.put("name", info.endpointName)
             o.put("code", info.authenticationDigits)
             o.put("incoming", info.isIncomingConnection)
-            notifyListeners("connRequest", o)
+            pending[endpointId] = o
+            if (visible) notifyListeners("connRequest", o)
+            else if (info.isIncomingConnection) OcNotif.request(context, info.endpointName)
         }
 
         override fun onConnectionResult(endpointId: String, result: ConnectionResolution) {
+            pending.remove(endpointId)
             val ok = result.status.isSuccess
             if (ok) connected.add(endpointId)
             val o = JSObject()
@@ -309,6 +404,7 @@ class BtaConnectPlugin : Plugin() {
         }
 
         override fun onDisconnected(endpointId: String) {
+            pending.remove(endpointId)
             connected.remove(endpointId)
             val o = JSObject()
             o.put("id", endpointId)
@@ -325,8 +421,16 @@ class BtaConnectPlugin : Plugin() {
             o.put("id", endpointId)
             o.put("name", names[endpointId] ?: peers[endpointId] ?: endpointId)
             o.put("text", String(bytes, Charsets.UTF_8))
-            o.put("ts", System.currentTimeMillis())
-            notifyListeners("message", o)
+            val ts = System.currentTimeMillis()
+            o.put("ts", ts)
+            if (visible) {
+                notifyListeners("message", o)
+            } else {
+                val nm = names[endpointId] ?: peers[endpointId] ?: endpointId
+                val tx = String(bytes, Charsets.UTF_8)
+                OcStore.addMsg(context, endpointId, nm, tx, ts)
+                OcNotif.message(context, nm, tx)
+            }
         }
 
         override fun onPayloadTransferUpdate(endpointId: String, update: PayloadTransferUpdate) {}
@@ -363,6 +467,7 @@ class BtaConnectPlugin : Plugin() {
                 DiscoveryOptions.Builder().setStrategy(Strategy.P2P_CLUSTER).build()
             ).addOnSuccessListener {
                 running = true
+                startKeepAlive()
                 val r = JSObject()
                 r.put("running", true)
                 call.resolve(r)
