@@ -7,7 +7,17 @@ import android.content.Context
 import android.content.Intent
 import android.location.LocationManager
 import android.net.wifi.WifiManager
+import android.media.AudioManager
+import android.media.Ringtone
+import android.media.RingtoneManager
+import android.media.ToneGenerator
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.PowerManager
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.app.NotificationManager
 import android.provider.Settings
 import androidx.core.content.ContextCompat
 import androidx.activity.result.ActivityResult
@@ -47,12 +57,29 @@ import com.google.android.gms.nearby.connection.Strategy
         Permission(alias = "legacy", strings = [Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION]),
         Permission(alias = "bt", strings = ["android.permission.BLUETOOTH_SCAN", "android.permission.BLUETOOTH_ADVERTISE", "android.permission.BLUETOOTH_CONNECT"]),
         Permission(alias = "wifi", strings = ["android.permission.NEARBY_WIFI_DEVICES"]),
-        Permission(alias = "notif", strings = ["android.permission.POST_NOTIFICATIONS"])
+        Permission(alias = "notif", strings = ["android.permission.POST_NOTIFICATIONS"]),
+        Permission(alias = "mic", strings = ["android.permission.RECORD_AUDIO"])
     ]
 )
 class BtaConnectPlugin : Plugin() {
 
+    companion object {
+        @Volatile
+        var current: BtaConnectPlugin? = null
+        const val CTL: Byte = 0x01
+    }
+
     private val serviceId = "mg.brieville.bta.connect"
+    private val audio = OcAudio()
+    private var callState = "idle"
+    private var callPeer: String? = null
+    private var callStartedAt = 0L
+    private var callAction: String? = null
+    private val handler = Handler(Looper.getMainLooper())
+    private var ringtone: Ringtone? = null
+    private var tone: ToneGenerator? = null
+    private var wake: PowerManager.WakeLock? = null
+    private val callTimeout = Runnable { onCallTimeout() }
     private var running = false
     private var client: ConnectionsClient? = null
     private val peers = HashMap<String, String>()
@@ -170,6 +197,319 @@ class BtaConnectPlugin : Plugin() {
         }
     }
 
+
+
+    /* ---------- appels audio 1:1 ---------- */
+
+    private fun peerName(id: String): String = names[id] ?: peers[id] ?: id
+
+    private fun emitCall(reason: String?) {
+        val o = JSObject()
+        o.put("state", callState)
+        o.put("id", callPeer)
+        o.put("name", callPeer?.let { peerName(it) })
+        o.put("startedAt", callStartedAt)
+        if (reason != null) o.put("reason", reason)
+        notifyListeners("callState", o)
+    }
+
+    private fun sendCtl(id: String, cmd: String) {
+        val b = cmd.toByteArray(Charsets.UTF_8)
+        val pkt = ByteArray(b.size + 1)
+        pkt[0] = CTL
+        System.arraycopy(b, 0, pkt, 1, b.size)
+        client?.sendPayload(id, Payload.fromBytes(pkt))
+    }
+
+    private fun handleCtl(id: String, cmd: String) {
+        when (cmd) {
+            "RING" -> {
+                if (callState != "idle") {
+                    sendCtl(id, "BUSY")
+                } else {
+                    callPeer = id
+                    callState = "incoming"
+                    startRinging()
+                    OcNotif.incomingCall(context, peerName(id))
+                    wakeScreen(true)
+                    handler.postDelayed(callTimeout, 45000)
+                    emitCall(null)
+                }
+            }
+            "ACCEPT" -> if (callState == "outgoing" && id == callPeer) {
+                stopRingback()
+                handler.removeCallbacks(callTimeout)
+                beginAudio()
+            }
+            "REJECT", "BUSY" -> if (callState == "outgoing" && id == callPeer) endCall(cmd.lowercase(), false)
+            "END" -> if (id == callPeer && callState != "idle") {
+                if (callState == "incoming") missedCall(id)
+                endCall("distant", false)
+            }
+        }
+    }
+
+    private fun missedCall(id: String) {
+        if (!visible) {
+            val nm = peerName(id)
+            val tx = "\uD83D\uDCDE Antso tsy voaly \u00B7 Appel manqu\u00E9"
+            OcStore.addMsg(context, id, nm, tx, System.currentTimeMillis())
+            OcNotif.message(context, nm, tx)
+        }
+    }
+
+    private fun onCallTimeout() {
+        val id = callPeer ?: return
+        if (callState == "incoming") {
+            missedCall(id)
+            endCall("manque", true)
+        } else if (callState == "outgoing") {
+            endCall("sans_reponse", true)
+        }
+    }
+
+    private fun startRinging() {
+        try {
+            val am = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            val dnd = Build.VERSION.SDK_INT >= 23 && nm.currentInterruptionFilter != NotificationManager.INTERRUPTION_FILTER_ALL
+            if (dnd || am.ringerMode == AudioManager.RINGER_MODE_SILENT) return
+            if (am.ringerMode == AudioManager.RINGER_MODE_NORMAL) {
+                val r = RingtoneManager.getRingtone(context, RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE))
+                if (Build.VERSION.SDK_INT >= 28) r.isLooping = true
+                r.play()
+                ringtone = r
+            }
+            val v = context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+            val pattern = longArrayOf(0, 800, 800)
+            if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createWaveform(pattern, 0))
+            else v.vibrate(pattern, 0)
+        } catch (e: Exception) {
+        }
+    }
+
+    private fun stopRinging() {
+        try {
+            ringtone?.stop()
+        } catch (e: Exception) {
+        }
+        ringtone = null
+        try {
+            (context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator).cancel()
+        } catch (e: Exception) {
+        }
+    }
+
+    private fun startRingback() {
+        try {
+            val t = ToneGenerator(AudioManager.STREAM_VOICE_CALL, 70)
+            t.startTone(ToneGenerator.TONE_SUP_RINGTONE)
+            tone = t
+        } catch (e: Exception) {
+        }
+    }
+
+    private fun stopRingback() {
+        try {
+            tone?.stopTone()
+            tone?.release()
+        } catch (e: Exception) {
+        }
+        tone = null
+    }
+
+    private fun wakeScreen(on: Boolean) {
+        val a = activity ?: return
+        a.runOnUiThread {
+            try {
+                if (Build.VERSION.SDK_INT >= 27) {
+                    a.setShowWhenLocked(on)
+                    a.setTurnScreenOn(on)
+                }
+            } catch (e: Exception) {
+            }
+        }
+    }
+
+    private fun callService(call: Boolean) {
+        try {
+            val i = Intent(context, OcService::class.java)
+            i.putExtra("call", call)
+            ContextCompat.startForegroundService(context, i)
+        } catch (e: Exception) {
+        }
+    }
+
+    private fun beginAudio() {
+        val id = callPeer ?: return
+        stopRinging()
+        stopRingback()
+        OcNotif.cancelCall(context)
+        try {
+            audio.start { pkt -> client?.sendPayload(id, Payload.fromBytes(pkt)) }
+        } catch (e: Exception) {
+            endCall("micro", true)
+            return
+        }
+        try {
+            val am = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            am.mode = AudioManager.MODE_IN_COMMUNICATION
+            am.isSpeakerphoneOn = false
+            val pm = context.getSystemService(Context.POWER_SERVICE) as PowerManager
+            val w = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "bta:oc-call")
+            w.acquire(2 * 60 * 60 * 1000L)
+            wake = w
+        } catch (e: Exception) {
+        }
+        callService(true)
+        callState = "active"
+        callStartedAt = System.currentTimeMillis()
+        emitCall(null)
+    }
+
+    private fun endCall(reason: String, notifyPeer: Boolean) {
+        val id = callPeer
+        if (notifyPeer && id != null) sendCtl(id, "END")
+        handler.removeCallbacks(callTimeout)
+        stopRinging()
+        stopRingback()
+        audio.stop()
+        try {
+            val am = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            am.isSpeakerphoneOn = false
+            am.mode = AudioManager.MODE_NORMAL
+        } catch (e: Exception) {
+        }
+        try {
+            if (wake?.isHeld == true) wake?.release()
+        } catch (e: Exception) {
+        }
+        wake = null
+        OcNotif.cancelCall(context)
+        wakeScreen(false)
+        val wasActive = callState == "active"
+        callState = "idle"
+        callStartedAt = 0L
+        emitCall(reason)
+        callPeer = null
+        if (wasActive && running) callService(false)
+    }
+
+    fun rejectFromNotification() {
+        val id = callPeer ?: return
+        if (callState == "incoming") {
+            sendCtl(id, "REJECT")
+            endCall("refuse", false)
+        }
+    }
+
+    @PluginMethod
+    fun callStart(call: PluginCall) {
+        val id = call.getString("id")
+        if (client == null || id == null || !connected.contains(id)) {
+            call.reject("non_connecte")
+            return
+        }
+        if (callState != "idle") {
+            call.reject("deja_en_appel")
+            return
+        }
+        if (getPermissionState("mic") != PermissionState.GRANTED) {
+            requestPermissionForAlias("mic", call, "micStartDone")
+            return
+        }
+        doCallStart(call, id)
+    }
+
+    @PermissionCallback
+    private fun micStartDone(call: PluginCall) {
+        val id = call.getString("id")
+        if (getPermissionState("mic") == PermissionState.GRANTED && id != null && callState == "idle" && connected.contains(id)) doCallStart(call, id)
+        else call.reject("permission_micro_refusee")
+    }
+
+    private fun doCallStart(call: PluginCall, id: String) {
+        callPeer = id
+        callState = "outgoing"
+        sendCtl(id, "RING")
+        startRingback()
+        handler.postDelayed(callTimeout, 45000)
+        emitCall(null)
+        call.resolve()
+    }
+
+    @PluginMethod
+    fun callAccept(call: PluginCall) {
+        if (callState != "incoming" || callPeer == null) {
+            call.reject("pas_d_appel")
+            return
+        }
+        if (getPermissionState("mic") != PermissionState.GRANTED) {
+            requestPermissionForAlias("mic", call, "micAcceptDone")
+            return
+        }
+        doAccept(call)
+    }
+
+    @PermissionCallback
+    private fun micAcceptDone(call: PluginCall) {
+        if (getPermissionState("mic") == PermissionState.GRANTED && callState == "incoming") {
+            doAccept(call)
+        } else {
+            rejectFromNotification()
+            call.reject("permission_micro_refusee")
+        }
+    }
+
+    private fun doAccept(call: PluginCall) {
+        val id = callPeer ?: return
+        handler.removeCallbacks(callTimeout)
+        stopRinging()
+        sendCtl(id, "ACCEPT")
+        beginAudio()
+        call.resolve()
+    }
+
+    @PluginMethod
+    fun callReject(call: PluginCall) {
+        rejectFromNotification()
+        call.resolve()
+    }
+
+    @PluginMethod
+    fun callEnd(call: PluginCall) {
+        if (callState != "idle") endCall("fin", true)
+        call.resolve()
+    }
+
+    @PluginMethod
+    fun callMute(call: PluginCall) {
+        audio.muted = call.getBoolean("muted") ?: false
+        call.resolve()
+    }
+
+    @PluginMethod
+    fun callSpeaker(call: PluginCall) {
+        try {
+            val am = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            am.isSpeakerphoneOn = call.getBoolean("on") ?: false
+        } catch (e: Exception) {
+        }
+        call.resolve()
+    }
+
+    /** État de l'appel + action demandée depuis la notification (accept / reject), lue une seule fois. */
+    @PluginMethod
+    fun callStatus(call: PluginCall) {
+        val r = JSObject()
+        r.put("state", callState)
+        r.put("id", callPeer)
+        r.put("name", callPeer?.let { peerName(it) })
+        r.put("startedAt", callStartedAt)
+        r.put("action", callAction)
+        callAction = null
+        call.resolve(r)
+    }
 
     /* ---------- arrière-plan : boîte de réception, demandes en attente, notifications ---------- */
 
@@ -353,17 +693,34 @@ class BtaConnectPlugin : Plugin() {
             call.reject("non_connecte")
             return
         }
-        c.sendPayload(id, Payload.fromBytes(text.take(2000).toByteArray(Charsets.UTF_8)))
+        val clean = text.take(2000).trimStart { it.code < 32 || it.code == 127 }
+        if (clean.isEmpty()) {
+            call.reject("vide")
+            return
+        }
+        c.sendPayload(id, Payload.fromBytes(clean.toByteArray(Charsets.UTF_8)))
             .addOnSuccessListener { call.resolve() }
             .addOnFailureListener { call.reject("envoi: " + (it.message ?: "?")) }
     }
 
+    override fun load() {
+        current = this
+    }
+
+    override fun handleOnNewIntent(intent: Intent) {
+        val a = intent.getStringExtra("oc_action")
+        if (a != null && a != "incoming") callAction = a
+        super.handleOnNewIntent(intent)
+    }
+
     override fun handleOnDestroy() {
+        current = null
         halt()
         super.handleOnDestroy()
     }
 
     private fun halt() {
+        if (callState != "idle") endCall("arret", true)
         try {
             client?.stopAdvertising()
             client?.stopDiscovery()
@@ -404,6 +761,7 @@ class BtaConnectPlugin : Plugin() {
         }
 
         override fun onDisconnected(endpointId: String) {
+            if (callPeer == endpointId && callState != "idle") endCall("perdu", false)
             pending.remove(endpointId)
             connected.remove(endpointId)
             val o = JSObject()
@@ -417,6 +775,14 @@ class BtaConnectPlugin : Plugin() {
         override fun onPayloadReceived(endpointId: String, payload: Payload) {
             if (payload.type != Payload.Type.BYTES) return
             val bytes = payload.asBytes() ?: return
+            if (bytes.isNotEmpty() && bytes[0] == OcAudio.MAGIC) {
+                if (callState == "active" && endpointId == callPeer) audio.enqueue(bytes)
+                return
+            }
+            if (bytes.isNotEmpty() && bytes[0] == CTL) {
+                handleCtl(endpointId, String(bytes, 1, bytes.size - 1, Charsets.UTF_8))
+                return
+            }
             val o = JSObject()
             o.put("id", endpointId)
             o.put("name", names[endpointId] ?: peers[endpointId] ?: endpointId)

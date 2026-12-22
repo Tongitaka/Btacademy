@@ -15,9 +15,17 @@ class OcService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         try {
-            val n = OcNotif.ongoing(this)
+            val call = intent?.getBooleanExtra("call", false) == true
+            val n = if (call) OcNotif.ongoingCall(this) else OcNotif.ongoing(this)
             if (Build.VERSION.SDK_INT >= 29) {
-                startForeground(OcNotif.ONGOING_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
+                var types = ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
+                if (call && Build.VERSION.SDK_INT >= 30) types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+                try {
+                    startForeground(OcNotif.ONGOING_ID, n, types)
+                } catch (e: SecurityException) {
+                    // micro refusé en arrière-plan : on garde au moins la liaison de proximité
+                    startForeground(OcNotif.ONGOING_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
+                }
             } else {
                 startForeground(OcNotif.ONGOING_ID, n)
             }
