@@ -17,6 +17,8 @@ jobs:
       - run: npm install
       - name: Plugins natifs (enregistrer / partager / imprimer la carte)
         run: npm install @capacitor/filesystem@^6.0.0 @capacitor/share@^6.0.0
+      - name: Plugin natif BTA Connect (OC)
+        run: npm install ./plugins/bta-connect
       - run: npx cap add android
       - name: Firebase (google-services.json)
         env:
