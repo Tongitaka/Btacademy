@@ -51,6 +51,7 @@ function friendly(e){
  if(/play_services/.test(m))return T("Mila Google Play Services ity fanamarihana ity.","Google Play Services est requis pour cette fonction.");
  if(c==="8007")return T("Tsy mandeha ny radio. Alefaso ny Bluetooth, ny Wi-Fi ary ny Toerana (Localisation), avy eo avereno.","Radio indisponible. Activez Bluetooth, Wi-Fi et Localisation, puis réessayez.");
  if(c==="8001"||c==="8002")return T("Efa mandeha ny fikarohana.","La recherche est déjà active.");
+ if(c==="8009")return T("Efa voaray io fangatahana io. Andramo indray raha tsy mifandray.","Cette étape a déjà été traitée. Réessayez si la connexion n'est pas établie.");
  if(c==="8004")return T("Nolavina ny fifandraisana.","Connexion refusée.");
  if(c==="8012"||c==="8000")return T("Tapaka ny fifandraisana. Mba ho akaiky kokoa ary andramo indray.","Liaison interrompue. Rapprochez les téléphones et réessayez.");
  return m||T("Hadisoana tsy fantatra.","Erreur inconnue.");
@@ -61,7 +62,7 @@ function hook(){
  if(S.hooked)return;S.hooked=true;
  P().addListener("peerFound",o=>{S.peers[o.id]=o.name;note("+ "+o.name);paint()});
  P().addListener("peerLost",o=>{delete S.peers[o.id];paint()});
- P().addListener("connRequest",o=>{S.req=o;note((o.incoming?"demande de ":"connexion à ")+o.name);paint()});
+ P().addListener("connRequest",o=>{if(S.conn[o.id])return;S.req=o;note((o.incoming?"demande de ":"connexion à ")+o.name);paint()});
  P().addListener("connResult",o=>{
   if(S.req&&S.req.id===o.id)S.req=null;
   if(o.ok){S.conn[o.id]=o.name;note("connecté : "+o.name)}else{delete S.conn[o.id];note("échec connexion "+o.name);if(curTab()==="oc")S.err=T("Tsy tafiditra ny fifandraisana.","Connexion non établie.")}
@@ -147,7 +148,7 @@ async function start(){
 }
 async function stop(){try{await P().stop()}catch(e){}S.running=false;S.peers={};S.conn={};S.req=null;S.chat=null;note("arrêté");await refresh();paint()}
 async function connect(id){S.err="";try{await P().connect({id,name:myName()})}catch(e){S.err=friendly(e)}paint()}
-async function accept(id){try{await P().accept({id})}catch(e){S.err=friendly(e)}paint()}
+async function accept(id){if(S.req&&S.req.id===id)S.req=null;paint();try{await P().accept({id})}catch(e){if(!/\b8009\b/.test(String((e&&e.message)||e))&&!S.conn[id])S.err=friendly(e)}paint()}
 async function rejectReq(id){try{await P().reject({id})}catch(e){}S.req=null;paint()}
 async function disc(id){try{await P().disconnect({id})}catch(e){}delete S.conn[id];if(S.chat&&S.chat.id===id)S.chat=null;paint()}
 async function send(){
@@ -199,7 +200,7 @@ function listHTML(){
   h+="<div class='oc-r'><div><b>"+E(S.peers[id])+"</b><small>"+T("Hita akaiky","À proximité")+"</small></div><button class='oc-b' onclick='BTAOC.connect(\""+E(id)+"\")'>"+T("Mifandray","Se connecter")+"</button></div>"});
  h+="</div>";
  h+="<details class='oc-n'><summary>"+T("Diagnostika","Diagnostic")+"</summary><p>Android API "+E(st.sdk)+" · Play : "+(st.play?"oui":"non")+" · "+T("Fanekena","Autorisations")+" : "+(st.permissions?"oui":"non")+"</p><pre style='white-space:pre-wrap;font-size:11px'>"+E(S.log.join("\n"))+"</pre></details>";
- h+="<p class='oc-n'>"+T("Dingana 2: fifandraisana mivantana sy hafatra. Mbola tsy misy vondrona, antso na mesh. Tsy maintsy misokatra ny app mba hahazoana hafatra.","Étape 2 : liaison directe et messages. Pas encore de groupes, d'appels ni de mesh. L'application doit rester ouverte pour recevoir des messages.")+"</p>";
+ h+="<p class='oc-n'>"+T("Fifandraisana mivantana, hafatra ary antso audio 1:1 (tsindrio 📞 ao amin'ny chat). Mbola tsy misy vondrona, video na mesh. Mijanona mandeha ao ambadika ny OC raha tsy atsoahina ny app.","Liaison directe, messages et appels audio 1:1 (appuyez sur 📞 dans le chat). Pas encore de groupes, de vidéo ni de mesh. OC reste actif en arrière-plan tant que l'application n'est pas fermée.")+"</p>";
  return h;
 }
 function chatHTML(){
