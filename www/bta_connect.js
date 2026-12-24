@@ -28,6 +28,27 @@ css.textContent=`nav.n7 button{width:46px;height:46px}nav.n7 .sv{width:20px;heig
 .oc-m.th{align-self:flex-start;background:var(--card);border-bottom-left-radius:6px}
 .oc-m small{display:block;opacity:.6;font-size:10.5px;margin-top:2px}
 .oc-in{display:flex;gap:8px;margin-top:10px}.oc-in input{flex:1;border:1px solid rgba(128,128,128,.35);background:var(--card);color:var(--tx);border-radius:99px;padding:12px 16px;font-size:15px}
+.oc-chs{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px;margin-bottom:12px}
+.oc-ch{display:flex;flex-direction:column;align-items:center;gap:2px;border-radius:18px;padding:10px 6px;border:1.5px solid rgba(128,128,128,.3);background:var(--card);color:var(--tx);font:600 12.5px system-ui;cursor:pointer}
+.oc-ch .ci{font-size:22px}.oc-ch small{font-size:11px;opacity:.75;font-weight:500}
+.oc-ch.ok{border-color:#16a34a;background:rgba(22,163,74,.12);cursor:default}.oc-ch.ok small{color:#16a34a;opacity:1}
+.oc-ch.off{border-color:#f59e0b;background:rgba(245,158,11,.14);animation:ocnudge 2.2s ease-in-out infinite}.oc-ch.off small{color:#d97706;opacity:1;font-weight:700}
+.oc-rd{position:relative;width:min(100%,340px);aspect-ratio:1;margin:6px auto 10px;border-radius:50%;overflow:hidden;background:radial-gradient(circle,#0f3558 0%,#071526 72%);border:2px solid rgba(56,189,248,.5);box-shadow:0 0 28px rgba(56,189,248,.22) inset,0 0 18px rgba(56,189,248,.18)}
+.oc-rd:before{content:"";position:absolute;inset:0;border-radius:50%;background:repeating-radial-gradient(circle closest-side,transparent 0 24%,rgba(56,189,248,.38) 24% 25%),linear-gradient(rgba(56,189,248,.28),rgba(56,189,248,.28)) center/1px 100% no-repeat,linear-gradient(rgba(56,189,248,.28),rgba(56,189,248,.28)) center/100% 1px no-repeat}
+.oc-rd:after{content:"";position:absolute;inset:0;border-radius:50%;background:repeating-conic-gradient(from 0deg,rgba(56,189,248,.5) 0 .4deg,transparent .4deg 10deg);-webkit-mask:radial-gradient(circle closest-side,transparent 93%,#000 94%);mask:radial-gradient(circle closest-side,transparent 93%,#000 94%)}
+.oc-sw{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,rgba(56,189,248,0) 0deg,rgba(56,189,248,0) 270deg,rgba(56,189,248,.6) 358deg,rgba(186,230,253,.95) 360deg);animation:ocspin 3s linear infinite}
+.oc-rd.idle .oc-sw{display:none}.oc-rd.idle{filter:saturate(.5) brightness(.8)}
+.oc-me{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#38bdf8;box-shadow:0 0 12px #38bdf8;z-index:2}
+.oc-bl{position:absolute;z-index:3;transform:translate(-50%,-50%);width:18px;height:18px;border-radius:50%;border:0;padding:0;background:#facc15;animation:ocping 2s infinite}
+.oc-bl.c{background:#22c55e;animation-name:ocpingc}
+.oc-bn{position:absolute;left:50%;top:22px;transform:translateX(-50%);max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 11px system-ui;color:#dff3ff;text-shadow:0 1px 3px #000}
+.oc-sub{text-align:center;color:var(--mut);font-size:13px;margin:0 0 10px}
+.oc-go{width:100%;border:0;border-radius:99px;padding:15px;font:700 15px system-ui;color:#fff;background:linear-gradient(90deg,#0ea5e9,#2563eb);box-shadow:0 6px 16px rgba(37,99,235,.35);cursor:pointer}
+.oc-go.stop{background:linear-gradient(90deg,#64748b,#334155);box-shadow:none}.oc-go[disabled]{opacity:.6}
+@keyframes ocspin{to{transform:rotate(360deg)}}
+@keyframes ocping{0%{box-shadow:0 0 0 0 rgba(250,204,21,.75)}100%{box-shadow:0 0 0 16px rgba(250,204,21,0)}}
+@keyframes ocpingc{0%{box-shadow:0 0 0 0 rgba(34,197,94,.75)}100%{box-shadow:0 0 0 16px rgba(34,197,94,0)}}
+@keyframes ocnudge{0%,100%{transform:none}50%{transform:translateY(-2px)}}
 .oc-dot{position:absolute;top:8px;right:8px;width:10px;height:10px;border-radius:50%;background:#e11d48;border:2px solid var(--card)}`;
 document.head.appendChild(css);
 
@@ -158,6 +179,9 @@ async function send(){
 }
 function openChat(id){S.chat={id,name:S.conn[id]||S.peers[id]||id};delete S.unread[S.chat.name];dot();paint()}
 function closeChat(){S.chat=null;paint()}
+function blip(id){if(S.conn[id])openChat(id);else connect(id)}
+function reqNotif(){P().requestNotifications().catch(()=>{}).then(()=>checkRadios()).then(paint)}
+function reqMic(){P().requestMic().catch(()=>{}).then(()=>checkRadios()).then(paint)}
 function open(){tab="oc";try{view=null}catch(e){}hook();try{render()}catch(e){}try{P().clearNotifications()}catch(e){}syncNative().then(()=>checkRadios()).then(paint)}
 const dot=()=>{const b=document.getElementById("oc-dot");if(b)b.style.display=Object.keys(S.unread).length?"block":"none"};
 
@@ -167,42 +191,57 @@ function msgsHTML(){const h=(load()[S.chat.name]||[]);
  return h.map(m=>"<div class='oc-m "+(m.w==="me"?"me":"th")+"'>"+E(m.t)+"<small>"+new Date(m.ts).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})+"</small></div>").join("")||"<div class='oc-n' style='text-align:center'>"+T("Mbola tsy misy hafatra.","Aucun message pour l'instant.")+"</div>"}
 function drawMsgs(){const b=document.getElementById("oc-ms");if(b){b.innerHTML=msgsHTML();b.scrollTop=b.scrollHeight}}
 function head(title,back){return "<div class='oc-t'>"+(back?"<button class='ib' onclick='"+back+"' aria-label='retour'>‹</button>":"")+"<h1>"+E(title)+"</h1></div>"}
-function radioHTML(){
+const hash=x=>{let h=2166136261;const t=String(x);for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0};
+function chipsHTML(){
  const r=S.radio;if(!r)return "";
- if(!missing().length&&r.wifi)return "<p class='oc-n' style='margin:0 0 8px'>✅ Bluetooth · Wi-Fi"+(r.locationNeeded?" · "+T("Toerana","Localisation"):"")+"</p>";
- const row=(ok,label,hint,btn)=>"<div class='oc-r'><div><b>"+(ok?"✅ ":"⚠️ ")+label+"</b>"+(ok?"":"<small>"+hint+"</small>")+"</div>"+(ok?"":btn)+"</div>";
- let h="<div class='oc-c'>";
- h+=r.btExists?row(r.bluetooth,"Bluetooth",T("Tsy mandeha. Ilaina mba hahitana finday hafa.","Éteint. Nécessaire pour trouver d'autres téléphones."),"<button class='oc-b' onclick='BTAOC.enableBt()'>"+T("Alefaso","Activer")+"</button>")
-  :row(false,"Bluetooth",T("Tsy misy Bluetooth ao amin'ity finday ity.","Cet appareil n'a pas de Bluetooth."),"");
- h+=row(r.wifi,"Wi-Fi",T("Soso-kevitra (haingana kokoa ny famindrana).","Recommandé (transferts plus rapides)."),"<button class='oc-b s' onclick='BTAOC.openSet(\"wifi\")'>"+T("Alefaso","Activer")+"</button>");
- if(r.locationNeeded)h+=row(r.location,T("Toerana","Localisation"),T("Ilaina amin'ny Android 12 sy ambany mba hahitana finday akaiky.","Requise sur Android 12 et moins pour détecter les appareils proches."),"<button class='oc-b' onclick='BTAOC.openSet(\"location\")'>"+T("Alefaso","Activer")+"</button>");
+ const chip=(ok,ic,label,act)=>"<button class='oc-ch "+(ok?"ok":"off")+"' "+(ok?"disabled":"onclick='"+act+"'")+"><span class='ci'>"+ic+"</span><span class='cl'>"+label+"</span><small>"+(ok?T("Mandeha","Actif"):T("Alefaso","Activer"))+"</small></button>";
+ let h="<div class='oc-chs'>";
+ if(r.btExists)h+=chip(r.bluetooth,"🔵","Bluetooth","BTAOC.enableBt()");
+ h+=chip(r.wifi,"📶","Wi-Fi","BTAOC.openSet(\"wifi\")");
+ if(r.locationNeeded)h+=chip(r.location,"📍",T("Toerana","Localisation"),"BTAOC.openSet(\"location\")");
+ h+=chip(r.notifications!==false,"🔔",T("Fanamarihana","Notifications"),"BTAOC.reqNotif()");
+ h+=chip(r.mic!==false,"🎙",T("Mikrô","Micro"),"BTAOC.reqMic()");
  return h+"</div>";
+}
+function radarHTML(){
+ const all=[...new Set([...Object.keys(S.conn),...Object.keys(S.peers)])];
+ let b="";
+ all.forEach(id=>{
+  const n=S.conn[id]||S.peers[id],hh=hash(n),a=(hh%360)*Math.PI/180,r=24+((hh>>>9)%17)*1.0;
+  const x=50+Math.min(r,41)*Math.cos(a),y=50+Math.min(r,41)*Math.sin(a);
+  b+="<button class='oc-bl"+(S.conn[id]?" c":"")+"' style='left:"+x.toFixed(1)+"%;top:"+y.toFixed(1)+"%' onclick='BTAOC.blip(\""+E(id)+"\")' aria-label='"+E(n)+"'><span class='oc-bn'>"+E(n)+"</span></button>";
+ });
+ return "<div class='oc-rd"+(S.running?"":" idle")+"'><div class='oc-sw'></div><div class='oc-me'></div>"+b+"</div>";
 }
 function listHTML(){
  const st=S.st||{};
- let h=head("Offline Connect","go(\"home\")")+radioHTML();
- h+="<div class='oc-c'><div class='oc-r'><div><b>"+(S.running?T("Mandeha ny fikarohana","Recherche active"):T("Tsy mandeha","Arrêté"))+"</b><small>"
-   +T("Alefaso ny Bluetooth, Wi-Fi ary Toerana. Tsy mila Internet.","Activez Bluetooth, Wi-Fi et Localisation. Aucun Internet requis.")+"</small></div>"
-   +(S.running?"<button class='oc-b s' onclick='BTAOC.stop()'>"+T("Atsaharo","Arrêter")+"</button>":"<button class='oc-b' "+(S.busy?"disabled":"")+" onclick='BTAOC.start()'>"+(S.busy?"…":T("Alefaso","Démarrer"))+"</button>")+"</div>"
-   +(S.err?"<div class='oc-e' id='oc-er'>"+E(S.err)+"</div>":"")+"</div>";
+ const n=Object.keys(S.peers).length+Object.keys(S.conn).filter(id=>!S.peers[id]).length;
+ let h=head("Offline Connect","go(\"home\")")+chipsHTML()+radarHTML();
+ h+="<p class='oc-sub'>"+(S.running?T("Mikaroka… finday hita: ","Recherche en cours… appareils trouvés : ")+n:T("Tsindrio ny bokotra mba hikaroka finday akaiky (tsy mila Internet).","Appuyez pour chercher des appareils proches (sans Internet)."))+"</p>";
+ h+=S.running?"<button class='oc-go stop' onclick='BTAOC.stop()'>⏹ "+T("Atsaharo","Arrêter")+"</button>"
+  :"<button class='oc-go' "+(S.busy?"disabled":"")+" onclick='BTAOC.start()'>📡 "+(S.busy?"…":T("Hikaroka finday akaiky","Rechercher des appareils"))+"</button>";
+ if(S.err)h+="<div class='oc-e' id='oc-er' style='text-align:center'>"+E(S.err)+"</div>";
  if(S.req){const r=S.req;
-  h+="<div class='oc-c' style='border:2px solid var(--gold,#d4a017)'><b>"+(r.incoming?E(r.name)+" "+T("te-hifandray aminao","souhaite se connecter"):T("Fifandraisana amin'i ","Connexion à ")+E(r.name))+"</b>"
+  h+="<div class='oc-c' style='border:2px solid var(--gold,#d4a017);margin-top:12px'><b>"+(r.incoming?E(r.name)+" "+T("te-hifandray aminao","souhaite se connecter"):T("Fifandraisana amin'i ","Connexion à ")+E(r.name))+"</b>"
    +"<p class='oc-n'>"+T("Jereo fa mitovy amin'ny an'ny finday hafa ity kaody ity:","Vérifiez que ce code est identique sur l'autre téléphone :")+"</p>"
    +"<div style='font-size:30px;font-weight:700;letter-spacing:4px;text-align:center;margin:8px 0'>"+E(r.code)+"</div>"
    +"<div style='display:flex;gap:8px'><button class='oc-b' style='flex:1' onclick='BTAOC.accept(\""+E(r.id)+"\")'>"+T("Ekeo","Accepter")+"</button><button class='oc-b r' style='flex:1' onclick='BTAOC.rejectReq(\""+E(r.id)+"\")'>"+T("Lavo","Refuser")+"</button></div></div>"}
  const ids=Object.keys(S.peers),cids=Object.keys(S.conn);
- h+="<div class='oc-c'><b>"+T("Finday akaiky","Appareils proches")+"</b>";
- if(!ids.length&&!cids.length)h+="<p class='oc-n'>"+(S.running?T("Mitady… alefaso koa ny OC amin'ny finday faharoa.","Recherche en cours… lancez aussi OC sur l'autre téléphone."):T("Alefaso aloha ny fikarohana.","Lancez d'abord la recherche."))+"</p>";
- cids.forEach(id=>{const n=S.conn[id],u=S.unread[n]||0;
-  h+="<div class='oc-r'><div><b>"+E(n)+"</b><small>✅ "+T("Mifandray","Connecté")+(u?" · "+u+" "+T("vaovao","nouveau(x)"):"")+"</small></div>"
-   +"<button class='oc-b' onclick='BTAOC.chat(\""+E(id)+"\")'>"+T("Resaho","Discuter")+"</button><button class='oc-b s' onclick='BTAOC.disc(\""+E(id)+"\")'>✕</button></div>"});
- ids.filter(id=>!S.conn[id]).forEach(id=>{
-  h+="<div class='oc-r'><div><b>"+E(S.peers[id])+"</b><small>"+T("Hita akaiky","À proximité")+"</small></div><button class='oc-b' onclick='BTAOC.connect(\""+E(id)+"\")'>"+T("Mifandray","Se connecter")+"</button></div>"});
- h+="</div>";
+ if(ids.length||cids.length){
+  h+="<div class='oc-c' style='margin-top:12px'><b>"+T("Finday akaiky","Appareils proches")+"</b>";
+  cids.forEach(id=>{const nm=S.conn[id],u=S.unread[nm]||0;
+   h+="<div class='oc-r'><div><b>"+E(nm)+"</b><small>✅ "+T("Mifandray","Connecté")+(u?" · "+u+" "+T("vaovao","nouveau(x)"):"")+"</small></div>"
+    +"<button class='oc-b' onclick='BTAOC.chat(\""+E(id)+"\")'>"+T("Resaho","Discuter")+"</button><button class='oc-b s' onclick='BTAOC.disc(\""+E(id)+"\")'>✕</button></div>"});
+  ids.filter(id=>!S.conn[id]).forEach(id=>{
+   h+="<div class='oc-r'><div><b>"+E(S.peers[id])+"</b><small>"+T("Hita akaiky","À proximité")+"</small></div><button class='oc-b' onclick='BTAOC.connect(\""+E(id)+"\")'>"+T("Mifandray","Se connecter")+"</button></div>"});
+  h+="</div>";
+  h+="<p class='oc-n' style='text-align:center'>"+T("Ny toeran'ny teboka eo amin'ny radar dia famantarana fotsiny (mbola tsy refy ny halavirana tena izy).","La position des points sur le radar est indicative (la distance réelle n'est pas encore mesurée).")+"</p>";
+ }
  h+="<details class='oc-n'><summary>"+T("Diagnostika","Diagnostic")+"</summary><p>Android API "+E(st.sdk)+" · Play : "+(st.play?"oui":"non")+" · "+T("Fanekena","Autorisations")+" : "+(st.permissions?"oui":"non")+"</p><pre style='white-space:pre-wrap;font-size:11px'>"+E(S.log.join("\n"))+"</pre></details>";
  h+="<p class='oc-n'>"+T("Fifandraisana mivantana, hafatra ary antso audio 1:1 (tsindrio 📞 ao amin'ny chat). Mbola tsy misy vondrona, video na mesh. Mijanona mandeha ao ambadika ny OC raha tsy atsoahina ny app.","Liaison directe, messages et appels audio 1:1 (appuyez sur 📞 dans le chat). Pas encore de groupes, de vidéo ni de mesh. OC reste actif en arrière-plan tant que l'application n'est pas fermée.")+"</p>";
  return h;
 }
+
 function chatHTML(){
  return "<div class='oc-t'><button class='ib' onclick='BTAOC.closeChat()' aria-label='retour'>‹</button><h1>"+E(S.chat.name)+"</h1><button class='oc-b' onclick='BTAOC.callPeer()' aria-label='"+T("Antso","Appeler")+"'>📞</button></div>"+(S.err?"<div class='oc-e' id='oc-er'>"+E(S.err)+"</div>":"<div id='oc-er' class='oc-e'></div>")
   +"<div class='oc-ms' id='oc-ms'>"+msgsHTML()+"</div>"
@@ -242,6 +281,6 @@ if(typeof b0==="function")window.goBack=function(){
 document.addEventListener("visibilitychange",()=>{if(document.hidden)return;syncNative().then(()=>{dot();if(curTab()==="oc"&&!S.chat)return checkRadios().then(paint);paint()})});
 setInterval(()=>{if(curTab()==="oc"&&!S.chat&&!document.hidden)checkRadios().then(ch=>{if(ch)paint()})},2500);
 hook();syncNative().then(()=>dot());
-window.BTAOC={callPeer,callAccept,callReject,callEnd,callMute,callSpeaker,open,enableBt,openSet,start,stop,connect,accept,rejectReq,disc,chat:openChat,closeChat,send};
+window.BTAOC={blip,reqNotif,reqMic,callPeer,callAccept,callReject,callEnd,callMute,callSpeaker,open,enableBt,openSet,start,stop,connect,accept,rejectReq,disc,chat:openChat,closeChat,send};
 window.BTA_CONNECT={status:()=>P().status(),start:n=>P().start({name:n||myName()}),stop:()=>P().stop(),on:(e,f)=>P().addListener(e,f)};
 })();

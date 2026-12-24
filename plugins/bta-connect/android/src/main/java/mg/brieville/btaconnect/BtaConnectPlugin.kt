@@ -80,6 +80,7 @@ class BtaConnectPlugin : Plugin() {
     private var tone: ToneGenerator? = null
     private var wake: PowerManager.WakeLock? = null
     private val callTimeout = Runnable { onCallTimeout() }
+    private val audioSent = java.util.concurrent.ConcurrentHashMap<Long, Long>()
     private var running = false
     private var client: ConnectionsClient? = null
     private val peers = HashMap<String, String>()
@@ -138,6 +139,8 @@ class BtaConnectPlugin : Plugin() {
         r.put("wifi", wifiOn())
         r.put("location", locOn())
         r.put("locationNeeded", Build.VERSION.SDK_INT <= 32)
+        r.put("notifications", Build.VERSION.SDK_INT < 33 || getPermissionState("notif") == PermissionState.GRANTED)
+        r.put("mic", getPermissionState("mic") == PermissionState.GRANTED)
         call.resolve(r)
     }
 
@@ -340,13 +343,28 @@ class BtaConnectPlugin : Plugin() {
         }
     }
 
+    /**
+     * Envoi d'un paquet audio avec limite de retard : si trop de paquets attendent encore d'être transmis
+     * (liaison lente), on jette le nouveau au lieu d'accumuler du retard. Une entrée expire après 400 ms.
+     */
+    private fun sendAudio(id: String, pkt: ByteArray) {
+        val now = System.currentTimeMillis()
+        val it = audioSent.entries.iterator()
+        while (it.hasNext()) if (now - it.next().value > 400) it.remove()
+        if (audioSent.size >= 6) return
+        val p = Payload.fromBytes(pkt)
+        audioSent[p.id] = now
+        client?.sendPayload(id, p)?.addOnFailureListener { audioSent.remove(p.id) }
+    }
+
     private fun beginAudio() {
         val id = callPeer ?: return
         stopRinging()
         stopRingback()
         OcNotif.cancelCall(context)
         try {
-            audio.start { pkt -> client?.sendPayload(id, Payload.fromBytes(pkt)) }
+            audioSent.clear()
+            audio.start { pkt -> sendAudio(id, pkt) }
         } catch (e: Exception) {
             endCall("micro", true)
             return
@@ -374,6 +392,7 @@ class BtaConnectPlugin : Plugin() {
         stopRinging()
         stopRingback()
         audio.stop()
+        audioSent.clear()
         try {
             val am = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
             am.isSpeakerphoneOn = false
@@ -555,6 +574,24 @@ class BtaConnectPlugin : Plugin() {
         }
         val r = JSObject()
         r.put("granted", true)
+        call.resolve(r)
+    }
+
+    @PluginMethod
+    fun requestMic(call: PluginCall) {
+        if (getPermissionState("mic") == PermissionState.GRANTED) {
+            val r = JSObject()
+            r.put("granted", true)
+            call.resolve(r)
+            return
+        }
+        requestPermissionForAlias("mic", call, "micOnlyDone")
+    }
+
+    @PermissionCallback
+    private fun micOnlyDone(call: PluginCall) {
+        val r = JSObject()
+        r.put("granted", getPermissionState("mic") == PermissionState.GRANTED)
         call.resolve(r)
     }
 
@@ -799,7 +836,9 @@ class BtaConnectPlugin : Plugin() {
             }
         }
 
-        override fun onPayloadTransferUpdate(endpointId: String, update: PayloadTransferUpdate) {}
+        override fun onPayloadTransferUpdate(endpointId: String, update: PayloadTransferUpdate) {
+            if (update.status != PayloadTransferUpdate.Status.IN_PROGRESS) audioSent.remove(update.payloadId)
+        }
     }
 
     private val discovery = object : EndpointDiscoveryCallback() {
