@@ -52,7 +52,7 @@ import com.google.android.gms.nearby.connection.Strategy
  * Pas encore : identité BTA/certificat, groupes, mesh, appels, service au premier plan.
  */
 @CapacitorPlugin(
-    name = "BtaConnect",
+    name = "BtaOc",
     permissions = [
         Permission(alias = "legacy", strings = [Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION]),
         Permission(alias = "bt", strings = ["android.permission.BLUETOOTH_SCAN", "android.permission.BLUETOOTH_ADVERTISE", "android.permission.BLUETOOTH_CONNECT"]),

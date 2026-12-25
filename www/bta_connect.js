@@ -2,9 +2,9 @@
    Sans plugin natif (navigateur, EXE, APK normal) : ne fait rien (aucun bouton). AJOUT SEUL : rien d'existant réécrit. */
 (function(){
 const cap=window.Capacitor;
-const native=()=>!!(cap&&cap.isNativePlatform&&cap.isNativePlatform()&&cap.Plugins&&cap.Plugins.BtaConnect);
+const native=()=>!!(cap&&cap.isNativePlatform&&cap.isNativePlatform()&&cap.Plugins&&cap.Plugins.BtaOc);
 if(!native())return;
-const P=()=>cap.Plugins.BtaConnect;
+const P=()=>cap.Plugins.BtaOc;
 const mg=()=>{try{return typeof F==="function"&&F(L)}catch(e){return false}};
 const T=(a,b)=>mg()?a:b;
 const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
