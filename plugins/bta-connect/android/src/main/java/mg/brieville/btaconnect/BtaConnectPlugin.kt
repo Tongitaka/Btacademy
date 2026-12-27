@@ -21,6 +21,7 @@ import android.app.NotificationManager
 import android.provider.Settings
 import androidx.core.content.ContextCompat
 import androidx.activity.result.ActivityResult
+import android.util.Base64
 import com.getcapacitor.JSArray
 import com.getcapacitor.JSObject
 import com.getcapacitor.PermissionState
@@ -31,6 +32,7 @@ import com.getcapacitor.annotation.ActivityCallback
 import com.getcapacitor.annotation.CapacitorPlugin
 import com.getcapacitor.annotation.Permission
 import com.getcapacitor.annotation.PermissionCallback
+import org.json.JSONObject
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailability
 import com.google.android.gms.nearby.Nearby
@@ -81,6 +83,15 @@ class BtaConnectPlugin : Plugin() {
     private var wake: PowerManager.WakeLock? = null
     private val callTimeout = Runnable { onCallTimeout() }
     private val audioSent = java.util.concurrent.ConcurrentHashMap<Long, Long>()
+
+    // identité BTA des pairs connectés
+    private class PeerHello(val info: OcIdentity.CertInfo, val sigKey: String, val name: String)
+    private val hellos = HashMap<String, PeerHello>()
+    private val myNonces = HashMap<String, ByteArray>()
+    private val pendingProofs = HashMap<String, String>()
+    private val verified = HashMap<String, PeerHello>()
+    private var trusted: List<String> = emptyList()
+    private var myName = "BTA"
     private var running = false
     private var client: ConnectionsClient? = null
     private val peers = HashMap<String, String>()
@@ -202,6 +213,185 @@ class BtaConnectPlugin : Plugin() {
 
 
 
+
+    /* ---------- identité BTA : certificat signé + preuve de possession de la clé ---------- */
+
+    private fun ownCert(): Triple<String, String, OcIdentity.CertInfo>? {
+        val c = OcIdentity.loadCert(context) ?: return null
+        val info = OcIdentity.parseCert(c.first, c.second, trusted) ?: return null
+        val me = OcIdentity.ensure(context)
+        if (info.deviceId != me.deviceId || !OcIdentity.fpMatches(info.keyFp, me.encKey, me.sigKey)) return null
+        return Triple(c.first, c.second, info)
+    }
+
+    private fun sendHello(id: String) {
+        try {
+            val own = ownCert() ?: return
+            val me = OcIdentity.ensure(context)
+            val nonce = ByteArray(16)
+            java.security.SecureRandom().nextBytes(nonce)
+            myNonces[id] = nonce
+            val o = JSONObject()
+            o.put("cert", own.first)
+            o.put("sig", own.second)
+            o.put("encKey", me.encKey)
+            o.put("sigKey", me.sigKey)
+            o.put("nonce", Base64.encodeToString(nonce, Base64.NO_WRAP))
+            o.put("name", myName)
+            sendCtl(id, "HELLO:" + o.toString())
+        } catch (e: Exception) {
+        }
+    }
+
+    private fun emitIdentity(id: String, ok: Boolean, reason: String?, h: PeerHello?) {
+        val o = JSObject()
+        o.put("id", id)
+        o.put("ok", ok)
+        if (reason != null) o.put("reason", reason)
+        if (h != null) {
+            o.put("studentId", h.info.studentId)
+            o.put("deviceId", h.info.deviceId)
+            o.put("role", h.info.role)
+            o.put("exp", h.info.exp)
+            o.put("name", h.name)
+        }
+        notifyListeners("peerIdentity", o)
+    }
+
+    private fun onHello(id: String, json: String) {
+        try {
+            val o = JSONObject(json)
+            val info = OcIdentity.parseCert(o.getString("cert"), o.getString("sig"), trusted)
+            if (info == null) {
+                emitIdentity(id, false, "certificat_invalide", null)
+                return
+            }
+            val enc = o.getString("encKey")
+            val sigk = o.getString("sigKey")
+            if (!OcIdentity.fpMatches(info.keyFp, enc, sigk)) {
+                emitIdentity(id, false, "cles_incoherentes", null)
+                return
+            }
+            val nonce = OcIdentity.decodeAny(o.getString("nonce"))
+            val h = PeerHello(info, sigk, o.optString("name", "").take(40))
+            hellos[id] = h
+            val proof = OcIdentity.sign(OcIdentity.proofData(nonce))
+            sendCtl(id, "PROOF:" + Base64.encodeToString(proof, Base64.NO_WRAP))
+            pendingProofs.remove(id)?.let { onProof(id, it) }
+        } catch (e: Exception) {
+            emitIdentity(id, false, "hello_invalide", null)
+        }
+    }
+
+    private fun onProof(id: String, b64: String) {
+        val h = hellos[id]
+        val nonce = myNonces[id]
+        if (h == null) {
+            pendingProofs[id] = b64
+            return
+        }
+        if (nonce == null) {
+            emitIdentity(id, false, "pas_de_defi", null)
+            return
+        }
+        val ok = OcIdentity.verifySig(h.sigKey, OcIdentity.proofData(nonce), OcIdentity.decodeAny(b64))
+        if (ok) {
+            verified[id] = h
+            emitIdentity(id, true, null, h)
+        } else {
+            emitIdentity(id, false, "preuve_invalide", null)
+        }
+    }
+
+    private fun forgetIdentity(id: String) {
+        hellos.remove(id)
+        myNonces.remove(id)
+        pendingProofs.remove(id)
+        verified.remove(id)
+    }
+
+    @PluginMethod
+    fun setTrustedKeys(call: PluginCall) {
+        val arr = call.getArray("keys")
+        val list = ArrayList<String>()
+        if (arr != null) for (i in 0 until arr.length()) {
+            val k = arr.optString(i, "")
+            if (k.isNotEmpty()) list.add(k)
+        }
+        trusted = list
+        OcIdentity.saveTrusted(context, list)
+        val r = JSObject()
+        r.put("count", list.size)
+        call.resolve(r)
+    }
+
+    @PluginMethod
+    fun identity(call: PluginCall) {
+        try {
+            if (trusted.isEmpty()) trusted = OcIdentity.loadTrusted(context)
+            val me = OcIdentity.ensure(context)
+            val r = JSObject()
+            r.put("deviceId", me.deviceId)
+            r.put("encKey", me.encKey)
+            r.put("sigKey", me.sigKey)
+            r.put("trusted", trusted.size)
+            val own = ownCert()
+            if (own != null) {
+                val c = JSObject()
+                c.put("studentId", own.third.studentId)
+                c.put("role", own.third.role)
+                c.put("exp", own.third.exp)
+                r.put("cert", c)
+            }
+            call.resolve(r)
+        } catch (e: Exception) {
+            call.reject("identite: " + (e.message ?: "?"))
+        }
+    }
+
+    @PluginMethod
+    fun setCert(call: PluginCall) {
+        val cert = call.getString("cert")
+        val sig = call.getString("sig")
+        if (cert == null || sig == null) {
+            call.reject("certificat_vide")
+            return
+        }
+        if (trusted.isEmpty()) trusted = OcIdentity.loadTrusted(context)
+        val info = OcIdentity.parseCert(cert, sig, trusted)
+        if (info == null) {
+            call.reject(if (trusted.isEmpty()) "cle_publique_absente" else "certificat_invalide")
+            return
+        }
+        val me = OcIdentity.ensure(context)
+        if (info.deviceId != me.deviceId || !OcIdentity.fpMatches(info.keyFp, me.encKey, me.sigKey)) {
+            call.reject("certificat_autre_appareil")
+            return
+        }
+        OcIdentity.saveCert(context, cert, sig)
+        val r = JSObject()
+        r.put("studentId", info.studentId)
+        r.put("role", info.role)
+        r.put("exp", info.exp)
+        call.resolve(r)
+    }
+
+    @PluginMethod
+    fun peerIdentities(call: PluginCall) {
+        val arr = JSArray()
+        for ((id, h) in verified) {
+            val o = JSObject()
+            o.put("id", id)
+            o.put("studentId", h.info.studentId)
+            o.put("role", h.info.role)
+            o.put("name", h.name)
+            arr.put(o)
+        }
+        val r = JSObject()
+        r.put("items", arr)
+        call.resolve(r)
+    }
+
     /* ---------- appels audio 1:1 ---------- */
 
     private fun peerName(id: String): String = names[id] ?: peers[id] ?: id
@@ -225,6 +415,14 @@ class BtaConnectPlugin : Plugin() {
     }
 
     private fun handleCtl(id: String, cmd: String) {
+        if (cmd.startsWith("HELLO:")) {
+            onHello(id, cmd.substring(6))
+            return
+        }
+        if (cmd.startsWith("PROOF:")) {
+            onProof(id, cmd.substring(6))
+            return
+        }
         when (cmd) {
             "RING" -> {
                 if (callState != "idle") {
@@ -742,6 +940,7 @@ class BtaConnectPlugin : Plugin() {
 
     override fun load() {
         current = this
+        trusted = OcIdentity.loadTrusted(context)
     }
 
     override fun handleOnNewIntent(intent: Intent) {
@@ -769,6 +968,10 @@ class BtaConnectPlugin : Plugin() {
         names.clear()
         connected.clear()
         pending.clear()
+        hellos.clear()
+        myNonces.clear()
+        pendingProofs.clear()
+        verified.clear()
         stopKeepAlive()
     }
 
@@ -788,7 +991,10 @@ class BtaConnectPlugin : Plugin() {
         override fun onConnectionResult(endpointId: String, result: ConnectionResolution) {
             pending.remove(endpointId)
             val ok = result.status.isSuccess
-            if (ok) connected.add(endpointId)
+            if (ok) {
+                connected.add(endpointId)
+                sendHello(endpointId)
+            }
             val o = JSObject()
             o.put("id", endpointId)
             o.put("name", names[endpointId] ?: peers[endpointId] ?: endpointId)
@@ -801,6 +1007,7 @@ class BtaConnectPlugin : Plugin() {
             if (callPeer == endpointId && callState != "idle") endCall("perdu", false)
             pending.remove(endpointId)
             connected.remove(endpointId)
+            forgetIdentity(endpointId)
             val o = JSObject()
             o.put("id", endpointId)
             o.put("name", names[endpointId] ?: peers[endpointId] ?: endpointId)
@@ -861,6 +1068,7 @@ class BtaConnectPlugin : Plugin() {
     private fun begin(call: PluginCall) {
         halt()
         val name = (call.getString("name") ?: "BTA").take(40)
+        myName = name
         val c = Nearby.getConnectionsClient(context)
         client = c
         c.startAdvertising(
