@@ -2,9 +2,9 @@
    Sans plugin natif (navigateur, EXE, APK normal) : ne fait rien (aucun bouton). AJOUT SEUL : rien d'existant réécrit. */
 (function(){
 const cap=window.Capacitor;
-const native=()=>!!(cap&&cap.isNativePlatform&&cap.isNativePlatform()&&cap.Plugins&&cap.Plugins.BtaConnect);
+const native=()=>!!(cap&&cap.isNativePlatform&&cap.isNativePlatform()&&cap.Plugins&&cap.Plugins.BtaOc);
 if(!native())return;
-const P=()=>cap.Plugins.BtaConnect;
+const P=()=>cap.Plugins.BtaOc;
 const mg=()=>{try{return typeof F==="function"&&F(L)}catch(e){return false}};
 const T=(a,b)=>mg()?a:b;
 const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -41,6 +41,7 @@ css.textContent=`nav.n7 button{width:46px;height:46px}nav.n7 .sv{width:20px;heig
 .oc-me{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#38bdf8;box-shadow:0 0 12px #38bdf8;z-index:2}
 .oc-bl{position:absolute;z-index:3;transform:translate(-50%,-50%);width:18px;height:18px;border-radius:50%;border:0;padding:0;background:#facc15;animation:ocping 2s infinite}
 .oc-bl.c{background:#22c55e;animation-name:ocpingc}
+.oc-bl.v{outline:2px solid #38bdf8;outline-offset:2px}
 .oc-bn{position:absolute;left:50%;top:22px;transform:translateX(-50%);max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 11px system-ui;color:#dff3ff;text-shadow:0 1px 3px #000}
 .oc-sub{text-align:center;color:var(--mut);font-size:13px;margin:0 0 10px}
 .oc-go{width:100%;border:0;border-radius:99px;padding:15px;font:700 15px system-ui;color:#fff;background:linear-gradient(90deg,#0ea5e9,#2563eb);box-shadow:0 6px 16px rgba(37,99,235,.35);cursor:pointer}
@@ -53,7 +54,7 @@ css.textContent=`nav.n7 button{width:46px;height:46px}nav.n7 .sv{width:20px;heig
 document.head.appendChild(css);
 
 /* ---------- état ---------- */
-const S={call:{state:"idle"},callTm:null,radio:null,rj:"",running:false,busy:false,peers:{},conn:{},req:null,chat:null,err:"",st:null,log:[],unread:{},hooked:false};
+const S={idn:null,idErr:"",idBusy:false,ident:{},call:{state:"idle"},callTm:null,radio:null,rj:"",running:false,busy:false,peers:{},conn:{},req:null,chat:null,err:"",st:null,log:[],unread:{},hooked:false};
 const key=()=>"bta_ocmsg_"+((me()||{}).id||"x");
 const load=()=>{try{return JSON.parse(localStorage.getItem(key())||"{}")||{}}catch(e){return {}}};
 const save=h=>{try{localStorage.setItem(key(),JSON.stringify(h))}catch(e){}};
@@ -66,6 +67,12 @@ function friendly(e){
  if(/permission_refusee/.test(m))return T("Ekeo ny fahazoan-dalana angatahina (Bluetooth, Appareils à proximité, Toerana).","Autorisez les permissions demandées (Bluetooth, Appareils à proximité, Localisation).");
  if(/bluetooth_absent/.test(m))return T("Tsy misy Bluetooth ao amin'ity finday ity.","Cet appareil n'a pas de Bluetooth.");
  if(/reglages/.test(m))return T("Tsy azo nosokafana ny fandrafetana.","Impossible d'ouvrir les réglages.");
+ if(/compte_non_approuve/.test(m))return T("Tsy mbola voaaprouvé ny kaontinao.","Votre compte n'est pas encore approuvé.");
+ if(/limite_3_appareils/.test(m))return T("Efa 3 ny finday voasoratra amin'ny kaontinao. Esory ny iray ao amin'ny Profil.","3 appareils déjà enregistrés sur votre compte. Retirez-en un.");
+ if(/appareil_revoque/.test(m))return T("Nofoanana ity finday ity.","Cet appareil a été révoqué.");
+ if(/cle_publique_absente/.test(m))return T("Tsy ao amin'ny app ny fanalahidy fanamarinana. Havaozy ny app.","Clé de vérification absente de l'application. Mettez l'application à jour.");
+ if(/certificat_invalide|certificat_autre_appareil/.test(m))return T("Tsy nekena ny certificat. Havaozy ny app.","Certificat refusé. Mettez l'application à jour.");
+ if(/identite:/.test(m))return T("Tsy afaka namorona ny identité (Keystore).","Impossible de créer l'identité (Keystore).");
  if(/permission_micro_refusee/.test(m))return T("Ekeo ny fahazoan-dalana mikrô mba hiantso.","Autorisez le micro pour téléphoner.");
  if(/deja_en_appel/.test(m))return T("Efa misy antso mitohy.","Un appel est déjà en cours.");
  if(/non_connecte/.test(m))return T("Tsy mifandray amin'io finday io intsony.","Cet appareil n'est plus connecté.");
@@ -88,8 +95,9 @@ function hook(){
   if(S.req&&S.req.id===o.id)S.req=null;
   if(o.ok){S.conn[o.id]=o.name;note("connecté : "+o.name)}else{delete S.conn[o.id];note("échec connexion "+o.name);if(curTab()==="oc")S.err=T("Tsy tafiditra ny fifandraisana.","Connexion non établie.")}
   paint()});
- P().addListener("disconnected",o=>{delete S.conn[o.id];if(S.chat&&S.chat.id===o.id)S.err=T("Tapaka ny fifandraisana.","Liaison perdue.");note("déconnecté : "+o.name);paint()});
+ P().addListener("disconnected",o=>{delete S.conn[o.id];delete S.ident[o.id];if(S.chat&&S.chat.id===o.id)S.err=T("Tapaka ny fifandraisana.","Liaison perdue.");note("déconnecté : "+o.name);paint()});
  P().addListener("callState",onCall);
+ P().addListener("peerIdentity",o=>{S.ident[o.id]=o;note((o.ok?"✔ identité vérifiée : ":"✘ identité refusée : ")+(o.name||o.id)+(o.reason?" ("+o.reason+")":""));paint()});
  P().addListener("message",o=>{
   addMsg(o.name,"th",o.text,o.ts);
   if(S.chat&&S.chat.id===o.id&&curTab()==="oc")drawMsgs();
@@ -139,6 +147,34 @@ async function callReject(){try{await P().callReject()}catch(e){}}
 async function callEnd(){try{await P().callEnd()}catch(e){}}
 async function callMute(){S.call.muted=!S.call.muted;try{await P().callMute({muted:S.call.muted})}catch(e){}showCallUI()}
 async function callSpeaker(){S.call.speaker=!S.call.speaker;try{await P().callSpeaker({on:S.call.speaker})}catch(e){}showCallUI()}
+/* ---------- identité BTA ---------- */
+const roleTxt=r=>({etudiant:T("Mpianatra","Étudiant"),student:T("Mpianatra","Étudiant"),admin:"Admin",responsable:T("Mpitantana","Responsable"),formateur:T("Mpampianatra","Formateur")})[r]||r||"";
+async function pushTrusted(){try{await P().setTrustedKeys({keys:window.BTA_CERT_PUB||[]})}catch(e){}}
+async function ensureIdentity(force){
+ const u=me();
+ if(S.idBusy||!u||u._off||!okUser())return;
+ if(typeof window.BTA_API!=="function"||!(window.BTA_TOKEN&&window.BTA_TOKEN()))return;
+ S.idBusy=true;
+ try{
+  await pushTrusted();
+  const st=await P().identity();S.idn=st;
+  const soon=!st.cert||(st.cert.exp*1000-Date.now()<14*864e5);
+  if(soon||force){
+   S.idErr="";
+   await window.BTA_API("/rest/v1/rpc/bta_device_register",{method:"POST",body:JSON.stringify({p_device_id:st.deviceId,p_enc_key:st.encKey,p_sig_key:st.sigKey})});
+   const c=await window.BTA_API("/functions/v1/bta-device-cert",{method:"POST",body:JSON.stringify({device_id:st.deviceId})});
+   await P().setCert({cert:c.cert,sig:c.sig});
+   S.idn=await P().identity();
+   note("identité BTA OK");
+  }
+ }catch(e){
+  const m=String((e&&e.message)||e);
+  S.idErr=/failed to fetch|network|load failed/i.test(m)?T("Mila Internet mba hisoratana sy hanamarina ny finday (indray mandeha fotsiny, azo ampiasaina 3 volana aorian'izay).","Internet requis pour enregistrer et certifier cet appareil (une seule fois, valable 3 mois ensuite)."):friendly(e);
+  note("identité : "+m);
+ }
+ S.idBusy=false;paint();
+}
+const idOk=()=>!!(S.idn&&S.idn.cert);
 async function syncNative(){
  try{
   const ib=await P().drainInbox(),items=ib.items||[];
@@ -150,6 +186,7 @@ async function syncNative(){
   if(st.connectedList){const c={};st.connectedList.forEach(x=>{c[x.id]=x.name});S.conn=c}
   if(st.peersList){const q={};st.peersList.forEach(x=>{q[x.id]=x.name});S.peers=q}
   if(S.chat&&!S.conn[S.chat.id]&&!S.running)S.chat=null;
+  try{const pi=await P().peerIdentities();(pi.items||[]).forEach(x=>{if(!S.ident[x.id]||!S.ident[x.id].ok)S.ident[x.id]=Object.assign({ok:true},x)})}catch(e){}
   const cs=await P().callStatus();
   if(cs.state&&cs.state!=="idle"){S.call=Object.assign({muted:false,speaker:false},S.call.state===cs.state?S.call:{},cs);showCallUI()}
   else if(S.call.state!=="idle"){S.call={state:"idle"};hideCallUI()}
@@ -163,7 +200,7 @@ async function start(){
  if(S.radio&&S.radio.btExists&&!S.radio.bluetooth){await enableBt();await checkRadios()}
  const mi=missing();
  if(mi.length){S.busy=false;S.err=mi.includes("bt")?T("Tsy mbola mandeha ny Bluetooth. Alefaso azy dia tsindrio Alefaso indray.","Le Bluetooth est toujours éteint. Activez-le puis appuyez de nouveau sur Démarrer."):T("Alefaso ny Toerana (Localisation) dia tsindrio Alefaso indray.","Activez la Localisation puis appuyez de nouveau sur Démarrer.");paint();return}
- try{await P().start({name:myName()});S.running=true;note("démarré");if(!S.notifAsked){S.notifAsked=true;P().requestNotifications().catch(()=>{})}}
+ try{await P().start({name:myName()});S.running=true;note("démarré");if(!S.notifAsked){S.notifAsked=true;P().requestNotifications().catch(()=>{})}ensureIdentity(false)}
  catch(e){S.err=friendly(e);note("erreur : "+(e.message||e))}
  S.busy=false;await refresh();paint();
 }
@@ -182,7 +219,7 @@ function closeChat(){S.chat=null;paint()}
 function blip(id){if(S.conn[id])openChat(id);else connect(id)}
 function reqNotif(){P().requestNotifications().catch(()=>{}).then(()=>checkRadios()).then(paint)}
 function reqMic(){P().requestMic().catch(()=>{}).then(()=>checkRadios()).then(paint)}
-function open(){tab="oc";try{view=null}catch(e){}hook();try{render()}catch(e){}try{P().clearNotifications()}catch(e){}syncNative().then(()=>checkRadios()).then(paint)}
+function open(){tab="oc";try{view=null}catch(e){}hook();try{render()}catch(e){}try{P().clearNotifications()}catch(e){}syncNative().then(()=>checkRadios()).then(paint);ensureIdentity(false)}
 const dot=()=>{const b=document.getElementById("oc-dot");if(b)b.style.display=Object.keys(S.unread).length?"block":"none"};
 
 /* ---------- affichage ---------- */
@@ -194,13 +231,14 @@ function head(title,back){return "<div class='oc-t'>"+(back?"<button class='ib' 
 const hash=x=>{let h=2166136261;const t=String(x);for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0};
 function chipsHTML(){
  const r=S.radio;if(!r)return "";
- const chip=(ok,ic,label,act)=>"<button class='oc-ch "+(ok?"ok":"off")+"' "+(ok?"disabled":"onclick='"+act+"'")+"><span class='ci'>"+ic+"</span><span class='cl'>"+label+"</span><small>"+(ok?T("Mandeha","Actif"):T("Alefaso","Activer"))+"</small></button>";
+ const chip=(ok,ic,label,act,okT,offT)=>"<button class='oc-ch "+(ok?"ok":"off")+"' "+(ok?"disabled":"onclick='"+act+"'")+"><span class='ci'>"+ic+"</span><span class='cl'>"+label+"</span><small>"+(ok?(okT||T("Mandeha","Actif")):(offT||T("Alefaso","Activer")))+"</small></button>";
  let h="<div class='oc-chs'>";
  if(r.btExists)h+=chip(r.bluetooth,"🔵","Bluetooth","BTAOC.enableBt()");
  h+=chip(r.wifi,"📶","Wi-Fi","BTAOC.openSet(\"wifi\")");
  if(r.locationNeeded)h+=chip(r.location,"📍",T("Toerana","Localisation"),"BTAOC.openSet(\"location\")");
  h+=chip(r.notifications!==false,"🔔",T("Fanamarihana","Notifications"),"BTAOC.reqNotif()");
  h+=chip(r.mic!==false,"🎙",T("Mikrô","Micro"),"BTAOC.reqMic()");
+ h+=chip(idOk(),"🛡","BTA","BTAOC.ensureId()",T("Voamarina","Vérifié"),S.idBusy?"…":T("Soraty","Enregistrer"));
  return h+"</div>";
 }
 function radarHTML(){
@@ -209,10 +247,11 @@ function radarHTML(){
  all.forEach(id=>{
   const n=S.conn[id]||S.peers[id],hh=hash(n),a=(hh%360)*Math.PI/180,r=24+((hh>>>9)%17)*1.0;
   const x=50+Math.min(r,41)*Math.cos(a),y=50+Math.min(r,41)*Math.sin(a);
-  b+="<button class='oc-bl"+(S.conn[id]?" c":"")+"' style='left:"+x.toFixed(1)+"%;top:"+y.toFixed(1)+"%' onclick='BTAOC.blip(\""+E(id)+"\")' aria-label='"+E(n)+"'><span class='oc-bn'>"+E(n)+"</span></button>";
+  b+="<button class='oc-bl"+(S.conn[id]?" c":"")+((S.ident[id]&&S.ident[id].ok)?" v":"")+"' style='left:"+x.toFixed(1)+"%;top:"+y.toFixed(1)+"%' onclick='BTAOC.blip(\""+E(id)+"\")' aria-label='"+E(n)+"'><span class='oc-bn'>"+E(n)+"</span></button>";
  });
  return "<div class='oc-rd"+(S.running?"":" idle")+"'><div class='oc-sw'></div><div class='oc-me'></div>"+b+"</div>";
 }
+const badge=id=>{const x=S.ident[id];return x&&x.ok?"✅ BTA · "+E(roleTxt(x.role)):"⚠️ "+T("tsy voamarina","non vérifié")};
 function listHTML(){
  const st=S.st||{};
  const n=Object.keys(S.peers).length+Object.keys(S.conn).filter(id=>!S.peers[id]).length;
@@ -220,6 +259,7 @@ function listHTML(){
  h+="<p class='oc-sub'>"+(S.running?T("Mikaroka… finday hita: ","Recherche en cours… appareils trouvés : ")+n:T("Tsindrio ny bokotra mba hikaroka finday akaiky (tsy mila Internet).","Appuyez pour chercher des appareils proches (sans Internet)."))+"</p>";
  h+=S.running?"<button class='oc-go stop' onclick='BTAOC.stop()'>⏹ "+T("Atsaharo","Arrêter")+"</button>"
   :"<button class='oc-go' "+(S.busy?"disabled":"")+" onclick='BTAOC.start()'>📡 "+(S.busy?"…":T("Hikaroka finday akaiky","Rechercher des appareils"))+"</button>";
+ if(S.idErr)h+="<div class='oc-e' style='text-align:center'>🛡 "+E(S.idErr)+"</div>";
  if(S.err)h+="<div class='oc-e' id='oc-er' style='text-align:center'>"+E(S.err)+"</div>";
  if(S.req){const r=S.req;
   h+="<div class='oc-c' style='border:2px solid var(--gold,#d4a017);margin-top:12px'><b>"+(r.incoming?E(r.name)+" "+T("te-hifandray aminao","souhaite se connecter"):T("Fifandraisana amin'i ","Connexion à ")+E(r.name))+"</b>"
@@ -230,7 +270,7 @@ function listHTML(){
  if(ids.length||cids.length){
   h+="<div class='oc-c' style='margin-top:12px'><b>"+T("Finday akaiky","Appareils proches")+"</b>";
   cids.forEach(id=>{const nm=S.conn[id],u=S.unread[nm]||0;
-   h+="<div class='oc-r'><div><b>"+E(nm)+"</b><small>✅ "+T("Mifandray","Connecté")+(u?" · "+u+" "+T("vaovao","nouveau(x)"):"")+"</small></div>"
+   h+="<div class='oc-r'><div><b>"+E(nm)+"</b><small>✅ "+T("Mifandray","Connecté")+" · "+badge(id)+(u?" · "+u+" "+T("vaovao","nouveau(x)"):"")+"</small></div>"
     +"<button class='oc-b' onclick='BTAOC.chat(\""+E(id)+"\")'>"+T("Resaho","Discuter")+"</button><button class='oc-b s' onclick='BTAOC.disc(\""+E(id)+"\")'>✕</button></div>"});
   ids.filter(id=>!S.conn[id]).forEach(id=>{
    h+="<div class='oc-r'><div><b>"+E(S.peers[id])+"</b><small>"+T("Hita akaiky","À proximité")+"</small></div><button class='oc-b' onclick='BTAOC.connect(\""+E(id)+"\")'>"+T("Mifandray","Se connecter")+"</button></div>"});
@@ -243,7 +283,7 @@ function listHTML(){
 }
 
 function chatHTML(){
- return "<div class='oc-t'><button class='ib' onclick='BTAOC.closeChat()' aria-label='retour'>‹</button><h1>"+E(S.chat.name)+"</h1><button class='oc-b' onclick='BTAOC.callPeer()' aria-label='"+T("Antso","Appeler")+"'>📞</button></div>"+(S.err?"<div class='oc-e' id='oc-er'>"+E(S.err)+"</div>":"<div id='oc-er' class='oc-e'></div>")
+ return "<div class='oc-t'><button class='ib' onclick='BTAOC.closeChat()' aria-label='retour'>‹</button><h1>"+E(S.chat.name)+"<small style='display:block;font-size:12px;font-weight:500;color:var(--mut)'>"+badge(S.chat.id)+"</small></h1><button class='oc-b' onclick='BTAOC.callPeer()' aria-label='"+T("Antso","Appeler")+"'>📞</button></div>"+(S.err?"<div class='oc-e' id='oc-er'>"+E(S.err)+"</div>":"<div id='oc-er' class='oc-e'></div>")
   +"<div class='oc-ms' id='oc-ms'>"+msgsHTML()+"</div>"
   +"<div class='oc-in'><input id='oc-i' type='text' maxlength='1000' placeholder='"+T("Soraty ny hafatra…","Votre message…")+"' onkeydown='if(event.key===\"Enter\")BTAOC.send()'><button class='oc-b' onclick='BTAOC.send()'>"+T("Alefa","Envoyer")+"</button></div>";
 }
@@ -281,6 +321,6 @@ if(typeof b0==="function")window.goBack=function(){
 document.addEventListener("visibilitychange",()=>{if(document.hidden)return;syncNative().then(()=>{dot();if(curTab()==="oc"&&!S.chat)return checkRadios().then(paint);paint()})});
 setInterval(()=>{if(curTab()==="oc"&&!S.chat&&!document.hidden)checkRadios().then(ch=>{if(ch)paint()})},2500);
 hook();syncNative().then(()=>dot());
-window.BTAOC={blip,reqNotif,reqMic,callPeer,callAccept,callReject,callEnd,callMute,callSpeaker,open,enableBt,openSet,start,stop,connect,accept,rejectReq,disc,chat:openChat,closeChat,send};
+window.BTAOC={ensureId:()=>ensureIdentity(true),blip,reqNotif,reqMic,callPeer,callAccept,callReject,callEnd,callMute,callSpeaker,open,enableBt,openSet,start,stop,connect,accept,rejectReq,disc,chat:openChat,closeChat,send};
 window.BTA_CONNECT={status:()=>P().status(),start:n=>P().start({name:n||myName()}),stop:()=>P().stop(),on:(e,f)=>P().addListener(e,f)};
 })();
