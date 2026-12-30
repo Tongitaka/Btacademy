@@ -69,6 +69,7 @@ class BtaConnectPlugin : Plugin() {
         @Volatile
         var current: BtaConnectPlugin? = null
         const val CTL: Byte = 0x01
+        const val ROOM: Byte = 0x02
     }
 
     private val serviceId = "mg.brieville.bta.connect"
@@ -92,6 +93,7 @@ class BtaConnectPlugin : Plugin() {
     private val verified = HashMap<String, PeerHello>()
     private var trusted: List<String> = emptyList()
     private var myName = "BTA"
+    private val seenIds = LinkedHashSet<String>()
     private var running = false
     private var client: ConnectionsClient? = null
     private val peers = HashMap<String, String>()
@@ -390,6 +392,118 @@ class BtaConnectPlugin : Plugin() {
         val r = JSObject()
         r.put("items", arr)
         call.resolve(r)
+    }
+
+
+    /* ---------- salon de proximité : messages signés, relayés de proche en proche (TTL 4) ---------- */
+
+    private fun markSeen(id: String): Boolean {
+        return synchronized(seenIds) {
+            val added = seenIds.add(id)
+            if (added && seenIds.size > 500) {
+                val iter = seenIds.iterator()
+                iter.next()
+                iter.remove()
+            }
+            added
+        }
+    }
+
+    private fun relayRoom(json: String, except: String?): Int {
+        val body = json.toByteArray(Charsets.UTF_8)
+        val pkt = ByteArray(body.size + 1)
+        pkt[0] = ROOM
+        System.arraycopy(body, 0, pkt, 1, body.size)
+        var n = 0
+        for (id in connected) {
+            if (id == except) continue
+            client?.sendPayload(id, Payload.fromBytes(pkt))
+            n++
+        }
+        return n
+    }
+
+    private fun handleRoom(from: String, json: String) {
+        try {
+            val o = JSONObject(json)
+            val id = o.getString("i")
+            if (id.length > 40 || !markSeen(id)) return
+            val sid = o.getString("s")
+            val ts = o.getLong("ts")
+            val text = o.getString("b")
+            if (text.isEmpty() || text.length > 500) return
+            val now = System.currentTimeMillis()
+            if (ts < now - 86400000L || ts > now + 86400000L) return
+            val info = OcIdentity.parseCert(o.getString("c"), o.getString("cs"), trusted) ?: return
+            val ek = o.getString("ek")
+            val sk = o.getString("sk")
+            if (info.studentId != sid || !OcIdentity.fpMatches(info.keyFp, ek, sk)) return
+            val data = (id + "|" + sid + "|" + ts + "|" + text).toByteArray(Charsets.UTF_8)
+            if (!OcIdentity.verifySig(sk, data, OcIdentity.decodeAny(o.getString("sg")))) return
+            val name = o.optString("n", "").take(40)
+            val ev = JSObject()
+            ev.put("id", id)
+            ev.put("studentId", sid)
+            ev.put("name", name)
+            ev.put("text", text)
+            ev.put("ts", ts)
+            if (visible) {
+                notifyListeners("roomMsg", ev)
+            } else {
+                OcStore.addMsg(context, "room", sid, text, ts)
+                OcNotif.message(context, "Salon" + (if (name.isNotEmpty()) " · " + name else ""), text)
+            }
+            val hops = o.optInt("h", 0)
+            if (hops > 1) {
+                o.put("h", hops - 1)
+                relayRoom(o.toString(), from)
+            }
+        } catch (e: Exception) {
+        }
+    }
+
+    @PluginMethod
+    fun roomSend(call: PluginCall) {
+        val text = (call.getString("text") ?: "").trim().take(500)
+        if (text.isEmpty()) {
+            call.reject("vide")
+            return
+        }
+        val own = ownCert()
+        if (own == null) {
+            call.reject("pas_de_certificat")
+            return
+        }
+        try {
+            val me = OcIdentity.ensure(context)
+            val idb = ByteArray(8)
+            java.security.SecureRandom().nextBytes(idb)
+            val id = idb.joinToString("") { "%02x".format(it) }
+            val ts = System.currentTimeMillis()
+            val sid = own.third.studentId
+            val sg = OcIdentity.sign((id + "|" + sid + "|" + ts + "|" + text).toByteArray(Charsets.UTF_8))
+            val o = JSONObject()
+            o.put("i", id)
+            o.put("s", sid)
+            o.put("n", myName)
+            o.put("ts", ts)
+            o.put("b", text)
+            o.put("h", 4)
+            o.put("c", own.first)
+            o.put("cs", own.second)
+            o.put("ek", me.encKey)
+            o.put("sk", me.sigKey)
+            o.put("sg", Base64.encodeToString(sg, Base64.NO_WRAP))
+            markSeen(id)
+            val n = relayRoom(o.toString(), null)
+            val r = JSObject()
+            r.put("id", id)
+            r.put("ts", ts)
+            r.put("sent", n)
+            call.resolve(r)
+        } catch (e: Exception) {
+            call.reject("salon: " + (e.message ?: "?"))
+        }
     }
 
     /* ---------- appels audio 1:1 ---------- */
@@ -968,6 +1082,7 @@ class BtaConnectPlugin : Plugin() {
         names.clear()
         connected.clear()
         pending.clear()
+        seenIds.clear()
         hellos.clear()
         myNonces.clear()
         pendingProofs.clear()
@@ -1021,6 +1136,10 @@ class BtaConnectPlugin : Plugin() {
             val bytes = payload.asBytes() ?: return
             if (bytes.isNotEmpty() && bytes[0] == OcAudio.MAGIC) {
                 if (callState == "active" && endpointId == callPeer) audio.enqueue(bytes)
+                return
+            }
+            if (bytes.isNotEmpty() && bytes[0] == ROOM) {
+                handleRoom(endpointId, String(bytes, 1, bytes.size - 1, Charsets.UTF_8))
                 return
             }
             if (bytes.isNotEmpty() && bytes[0] == CTL) {
