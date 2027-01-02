@@ -58,6 +58,48 @@ css.textContent=`nav.n7 button{width:46px;height:46px}nav.n7 .sv{width:20px;heig
 @keyframes ocnudge{0%,100%{transform:none}50%{transform:translateY(-2px)}}
 .oc-dot{position:absolute;top:8px;right:8px;width:10px;height:10px;border-radius:50%;background:#e11d48;border:2px solid var(--card)}`;
 document.head.appendChild(css);
+const css2=document.createElement("style");css2.textContent=`.rdr{position:relative;width:min(100%,340px);aspect-ratio:1;margin:8px auto 6px;border-radius:50%;background:radial-gradient(circle at 50% 42%,var(--card) 0%,rgba(14,165,196,.09) 100%);border:1.5px solid rgba(128,128,128,.28);box-shadow:0 10px 30px rgba(14,165,196,.16),inset 0 0 0 6px var(--card);overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.rdr.idle{filter:saturate(.55)}
+.rdr-st,.rdr-rot{position:absolute;inset:0;border-radius:50%}
+.rdr-rot{transform:rotate(calc(var(--h,0)*-1deg));will-change:transform}
+.rdr-ring{position:absolute;border-radius:50%;border:1px solid rgba(128,128,128,.32)}
+.rdr-ring.a{inset:4%;border-color:rgba(128,128,128,.45)}.rdr-ring.b{inset:15.5%}.rdr-ring.c{inset:27%}.rdr-ring.d{inset:38.5%}
+.rdr-ax{position:absolute;background:rgba(128,128,128,.28)}
+.rdr-ax.v{left:50%;top:4%;bottom:4%;width:1px}.rdr-ax.h{top:50%;left:4%;right:4%;height:1px}
+.rdr-cd{position:absolute;font:800 11px system-ui;color:var(--mut);transform:translate(-50%,-50%) rotate(calc(var(--h,0)*1deg))}
+.rdr-cd.n{left:50%;top:9%;color:#f43f5e}.rdr-cd.e{left:91%;top:50%}.rdr-cd.s{left:50%;top:91%}.rdr-cd.o{left:9%;top:50%}
+.rdr-rl{position:absolute;font:600 9.5px system-ui;color:var(--mut);background:var(--card);border-radius:8px;padding:0 4px;transform:translate(-50%,-50%);opacity:.9}
+.rdr-sw{position:absolute;inset:4%;border-radius:50%;background:conic-gradient(from 0deg,rgba(14,165,196,0) 0deg,rgba(14,165,196,0) 290deg,rgba(14,165,196,.22) 355deg,rgba(14,165,196,.55) 360deg);animation:ocspin 3.6s linear infinite;-webkit-mask:radial-gradient(circle closest-side,#000 99%,transparent 100%);mask:radial-gradient(circle closest-side,#000 99%,transparent 100%)}
+.rdr.idle .rdr-sw{display:none}
+.rdr-me{position:absolute;left:50%;top:50%;width:0;height:0;transform:rotate(calc(var(--c,0)*1deg));z-index:3}
+.rdr-me:before{content:"";position:absolute;left:-28px;top:-60px;width:56px;height:60px;background:linear-gradient(to top,rgba(14,165,196,.5),rgba(14,165,196,0));clip-path:polygon(50% 100%,0 0,100% 0);transform-origin:50% 100%}
+.rdr-me:after{content:"";position:absolute;left:-9px;top:-9px;width:18px;height:18px;border-radius:50%;background:#0ea5c4;border:3px solid #fff;box-shadow:0 0 0 5px rgba(14,165,196,.25),0 2px 8px rgba(0,0,0,.3)}
+.rdr-b{position:absolute;z-index:4;width:0;height:0;border:0;padding:0;background:none;transition:left .9s linear,top .9s linear;cursor:pointer}
+.rdr-b .av{position:absolute;left:-18px;top:-18px;width:36px;height:36px;border-radius:50%;background:var(--bc,#f5b800);border:3px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.28);display:flex;align-items:center;justify-content:center;color:#fff;font:800 15px system-ui;transform:rotate(calc(var(--h,0)*1deg));transition:transform .2s}
+.rdr-b.c .av{box-shadow:0 0 0 3px #22c55e,0 3px 10px rgba(0,0,0,.28)}
+.rdr-b.far .av{opacity:.65}.rdr-b.old .av{filter:grayscale(1);opacity:.5}
+.rdr-b.sel{z-index:6}.rdr-b.sel .av{width:44px;height:44px;left:-22px;top:-22px;font-size:18px;animation:rdrpulse 1.6s infinite}
+.rdr-b .vk{position:absolute;left:8px;top:-22px;width:17px;height:17px;border-radius:50%;background:#16a34a;color:#fff;font:800 10px/17px system-ui;text-align:center;font-style:normal;border:2px solid #fff;transform:rotate(calc(var(--h,0)*1deg))}
+@keyframes rdrpulse{0%{box-shadow:0 0 0 0 rgba(14,165,196,.6),0 3px 10px rgba(0,0,0,.28)}100%{box-shadow:0 0 0 16px rgba(14,165,196,0),0 3px 10px rgba(0,0,0,.28)}}
+.rdr-cp{flex:none;border:0;border-radius:99px;padding:7px 12px;background:var(--card);box-shadow:0 1px 6px rgba(0,0,0,.22);color:var(--tx);font:600 12.5px system-ui;cursor:pointer}
+.rdr-cp.off{opacity:.55}
+.rdr-hint{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;text-align:center;color:var(--mut);font-size:12px;min-height:16px;margin:2px 0 8px}
+.rdr-card{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:20px;padding:12px;margin:0 0 10px;box-shadow:0 4px 16px rgba(0,0,0,.08)}
+.rdr-card .av2{flex:none;width:46px;height:46px;border-radius:50%;background:var(--bc,#0ea5c4);color:#fff;display:flex;align-items:center;justify-content:center;font:800 19px system-ui}
+.rdr-card .tx{flex:1;min-width:0}.rdr-card b{display:block;font-size:15px;overflow-wrap:anywhere}.rdr-card small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
+.rdr-card .bt{display:flex;flex-direction:column;gap:6px}
+.oc-tgs{padding:4px 14px}
+.oc-tg{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid rgba(128,128,128,.18)}.oc-tg:first-child{border-top:0}
+.oc-tg .ti{flex:none;width:38px;height:38px;border-radius:12px;background:rgba(14,165,196,.13);display:flex;align-items:center;justify-content:center;font-size:19px}
+.oc-tg div{flex:1;min-width:0}.oc-tg b{display:block;font-size:14.5px}.oc-tg small{display:block;color:var(--mut);font-size:12px;margin-top:1px}
+.oc-tg small.w{color:#d97706;font-weight:700}.oc-tg small.g{color:#16a34a;font-weight:600}
+.sw{flex:none;position:relative;width:52px;height:30px;border-radius:15px;border:0;background:rgba(128,128,128,.4);cursor:pointer;transition:background .2s;padding:0}
+.sw i{position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.35);transition:left .2s}
+.sw.on{background:#16a34a}.sw.on i{left:25px}.sw[disabled]{cursor:default}.sw.on[disabled]{opacity:.85}
+.seg{display:flex;background:rgba(128,128,128,.16);border-radius:14px;padding:3px;gap:2px;margin:6px 0}
+.seg button{flex:1;border:0;border-radius:11px;padding:8px 4px;background:none;color:var(--tx);font:600 12.5px system-ui;cursor:pointer}
+.seg button.on{background:var(--card);box-shadow:0 1px 5px rgba(0,0,0,.2);color:#0ea5c4}
+`;document.head.appendChild(css2);
 
 /* ---------- état ---------- */
 const S={geo:{on:false,share:false,until:0,fix:null,peers:{},range:500,choose:false},idn:null,idErr:"",idBusy:false,ident:{},call:{state:"idle"},callTm:null,radio:null,rj:"",running:false,busy:false,peers:{},conn:{},req:null,chat:null,err:"",st:null,log:[],unread:{},hooked:false};
@@ -282,7 +324,7 @@ async function geoShare(min){
  paint();
 }
 async function geoStop(){try{applyGeo(await P().geoShare({on:false,minutes:0}))}catch(e){}paint()}
-function blip(id){if(S.conn[id])openChat(id);else connect(id)}
+/*removed blip*/
 function reqNotif(){P().requestNotifications().catch(()=>{}).then(()=>checkRadios()).then(paint)}
 function reqMic(){P().requestMic().catch(()=>{}).then(()=>checkRadios()).then(paint)}
 function open(){tab="oc";try{view=null}catch(e){}hook();try{render()}catch(e){}try{P().clearNotifications()}catch(e){}syncNative().then(()=>checkRadios()).then(paint);ensureIdentity(false).then(()=>loadDirectory(false)).then(paint)}
@@ -297,18 +339,7 @@ function msgsHTML(){const h=(load()[chatKey()]||[]);
 function drawMsgs(){const b=document.getElementById("oc-ms");if(b){b.innerHTML=msgsHTML();b.scrollTop=b.scrollHeight}}
 function head(title,back){return "<div class='oc-t'>"+(back?"<button class='ib' onclick='"+back+"' aria-label='retour'>‹</button>":"")+"<h1>"+E(title)+"</h1></div>"}
 const hash=x=>{let h=2166136261;const t=String(x);for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0};
-function chipsHTML(){
- const r=S.radio;if(!r)return "";
- const chip=(ok,ic,label,act,okT,offT)=>"<button class='oc-ch "+(ok?"ok":"off")+"' "+(ok?"disabled":"onclick='"+act+"'")+"><span class='ci'>"+ic+"</span><span class='cl'>"+label+"</span><small>"+(ok?(okT||T("Mandeha","Actif")):(offT||T("Alefaso","Activer")))+"</small></button>";
- let h="<div class='oc-chs'>";
- if(r.btExists)h+=chip(r.bluetooth,"🔵","Bluetooth","BTAOC.enableBt()");
- h+=chip(r.wifi,"📶","Wi-Fi","BTAOC.openSet(\"wifi\")");
- if(r.locationNeeded)h+=chip(r.location,"📍",T("Toerana","Localisation"),"BTAOC.openSet(\"location\")");
- h+=chip(r.notifications!==false,"🔔",T("Fanamarihana","Notifications"),"BTAOC.reqNotif()");
- h+=chip(r.mic!==false,"🎙",T("Mikrô","Micro"),"BTAOC.reqMic()");
- h+=chip(idOk(),"🛡","BTA","BTAOC.ensureId()",T("Voamarina","Vérifié"),S.idBusy?"…":T("Soraty","Enregistrer"));
- return h+"</div>";
-}
+/*removed chipsHTML*/
 /* ---------- GEO CONNECT : distances et directions réelles (GPS) ---------- */
 const GR=6371000,grad=x=>x*Math.PI/180;
 function geoDist(a,b){const dl=grad(b.lat-a.lat),dn=grad(b.lon-a.lon);const x=Math.sin(dl/2)**2+Math.cos(grad(a.lat))*Math.cos(grad(b.lat))*Math.sin(dn/2)**2;return 2*GR*Math.asin(Math.min(1,Math.sqrt(x)))}
@@ -323,63 +354,161 @@ function geoInfo(id){
  const d=geoDist(S.geo.fix,p),b=geoBear(S.geo.fix,p);
  return {d,b,age,acc:p.acc||0,txt:"≈ "+fmtD(d)+" "+compass(b)+" · "+fmtAge(age)};
 }
-function blipsHTML(){
- const all=[...new Set([...Object.keys(S.conn),...Object.keys(S.peers)])];
- const real=geoLive();let b="";
- all.forEach(id=>{
-  const n=who(id).label,cls="oc-bl"+(S.conn[id]?" c":"")+((S.ident[id]&&S.ident[id].ok)?" v":"");
-  let x,y,lab=n,extra="";
-  if(real){
-   const g=geoInfo(id);if(!g)return;
-   const rr=Math.min(g.d/S.geo.range,1)*42,br=grad(g.b);
-   x=50+rr*Math.sin(br);y=50-rr*Math.cos(br);lab=n+" · "+fmtD(g.d);if(g.d>S.geo.range)extra=" far";if(g.age>120000)extra+=" old";
-  }else{
-   const hh=hash(S.conn[id]||S.peers[id]||id),a=(hh%360)*Math.PI/180,r=24+((hh>>>9)%17)*1.0;
-   x=50+Math.min(r,41)*Math.cos(a);y=50+Math.min(r,41)*Math.sin(a);
-  }
-  b+="<button class='"+cls+extra+"' style='left:"+x.toFixed(1)+"%;top:"+y.toFixed(1)+"%' onclick='BTAOC.blip(\""+E(id)+"\")' aria-label='"+E(n)+"'><span class='oc-bn'>"+E(lab)+"</span></button>";
- });
- return b;
-}
+/*removed blipsHTML*/
 function geoInfoText(){
  if(!S.geo.on)return "";
  if(!S.geo.fix)return T("Mitady ny toerana GPS…","Recherche du signal GPS…");
  return T("Toerako: ±","Ma position : ±")+Math.round(S.geo.fix.acc)+" m · "+T("faribolana ivelany: ","bord du radar : ")+fmtD(S.geo.range);
 }
+/*removed updateBlips*/
+/*removed geoHTML*/
+/*removed radarHTML*/
+/* ---------- radar moderne : boussole, avatars, cartes, interrupteurs ---------- */
+const PAL=["#0ea5c4","#16b981","#f43f5e","#f5b800","#7c5cff","#fb923c","#ec4899"];
+const colOf=id=>PAL[hash(String(id))%PAL.length];
+const initial=n=>{const s=String(n||"?").trim();return (s[0]||"?").toUpperCase()};
+const CP={raw:null,cur:0,ok:false,up:true,ts:0,loop:false,bound:false,n:0};
+function headFrom(e){
+ if(typeof e.webkitCompassHeading==="number")return e.webkitCompassHeading;
+ if(e.alpha==null||e.beta==null||e.gamma==null)return null;
+ const d=Math.PI/180,a=e.alpha*d,b=e.beta*d,g=e.gamma*d;
+ const sA=Math.sin(a),cA=Math.cos(a),sB=Math.sin(b),cB=Math.cos(b),sG=Math.sin(g),cG=Math.cos(g);
+ let east,north;
+ if(Math.abs(sB)>0.8){east=-(cA*sG+sA*sB*cG);north=-(sA*sG-cA*sB*cG)}   /* téléphone debout : direction du dos */
+ else{east=-sA*cB;north=cA*cB}                                          /* téléphone à plat : direction du haut */
+ let h=Math.atan2(east,north)*180/Math.PI;if(h<0)h+=360;return h;
+}
+function onOri(e){
+ if(e.type==="deviceorientation"&&CP.absSeen)return;
+ if(e.type==="deviceorientationabsolute")CP.absSeen=true;
+ if(e.type==="deviceorientation"&&!e.absolute&&typeof e.webkitCompassHeading!=="number")return;
+ const h=headFrom(e);if(h==null||isNaN(h))return;CP.raw=h;CP.ok=true;CP.ts=Date.now();
+}
+function compassLoop(){
+ CP.loop=true;
+ const step=()=>{
+  const el=document.getElementById("rdr");
+  if(el&&!document.hidden){
+   const live=geoLive()&&CP.ok&&Date.now()-CP.ts<4000;
+   if(CP.raw!=null){let d=((CP.raw-CP.cur+540)%360)-180;CP.cur=(CP.cur+d*0.18+360)%360}
+   const h=live&&CP.up?CP.cur:0,c=live&&!CP.up?CP.cur:0;
+   el.style.setProperty("--h",h.toFixed(1));el.style.setProperty("--c",c.toFixed(1));
+   if(++CP.n%30===0){const hn=document.getElementById("rdr-hint"),t=hintText();if(hn&&hn.textContent!==t)hn.textContent=t}
+  }
+  requestAnimationFrame(step);
+ };
+ requestAnimationFrame(step);
+}
+function compassInit(){
+ if(CP.bound)return;CP.bound=true;
+ try{window.addEventListener("deviceorientationabsolute",onOri,true);window.addEventListener("deviceorientation",onOri,true)}catch(e){}
+ if(!CP.loop)compassLoop();
+}
+function compassToggle(){CP.up=!CP.up;const b=document.getElementById("rdr-cp");if(b){b.classList.toggle("off",!CP.up);b.title=CP.up?"Heading-up":"North-up"}const h=document.getElementById("rdr-hint");if(h)h.textContent=hintText()}
+function hintText(){
+ if(!geoLive())return T("Teboka fanondroana fotsiny. Alefaso ny GPS mba hahitana ny toerana tena izy.","Points indicatifs. Activez le GPS pour les positions réelles.");
+ if(!(CP.ok&&Date.now()-CP.ts<4000))return T("Tsy misy boussole: avaratra eo ambony.","Boussole indisponible : le nord est en haut.");
+ return CP.up?T("🧭 Mihodina araka ny fitodihan'ny finday.","🧭 Le radar tourne avec votre téléphone."):T("Avaratra ambony. Tsindrio 🧭 hanaraka ny finday.","Nord en haut. Touchez 🧭 pour suivre le téléphone.");
+}
+function blipData(){
+ const all=[...new Set([...Object.keys(S.conn),...Object.keys(S.peers)])],real=geoLive(),out=[];
+ all.forEach(id=>{
+  const n=who(id).label;let x,y,cls="";
+  if(S.conn[id])cls+=" c";
+  if(real){
+   const g=geoInfo(id);if(!g)return;
+   const rr=Math.min(g.d/S.geo.range,1)*46,br=grad(g.b);
+   x=50+rr*Math.sin(br);y=50-rr*Math.cos(br);
+   if(g.d>S.geo.range)cls+=" far";if(g.age>120000)cls+=" old";
+  }else{
+   const hh=hash(S.conn[id]||S.peers[id]||id),a=(hh%360)*Math.PI/180,r=22+((hh>>>9)%17);
+   x=50+Math.min(r,40)*Math.cos(a);y=50+Math.min(r,40)*Math.sin(a);
+  }
+  if(S.sel===id)cls+=" sel";
+  out.push({id,n,x,y,cls,ok:!!(S.ident[id]&&S.ident[id].ok)});
+ });
+ return out;
+}
+const blipOne=b=>"<button class='rdr-b"+b.cls+"' data-id='"+E(b.id)+"' style='left:"+b.x.toFixed(1)+"%;top:"+b.y.toFixed(1)+"%;--bc:"+colOf(b.id)+"' onclick='BTAOC.pick(this.dataset.id)' aria-label='"+E(b.n)+"'><span class='av'>"+E(initial(b.n))+"</span>"+(b.ok?"<i class='vk'>✓</i>":"")+"</button>";
+function blipsHTML(){return blipData().map(blipOne).join("")}
+function selHTML(){
+ const id=S.sel,ids=Object.keys(S.conn).concat(Object.keys(S.peers));
+ if(!id||ids.indexOf(id)<0){S.sel=null;return "<div class='rdr-hint'>"+T("Tsindrio ny teboka iray mba hahitana ny antsipiriany.","Touchez un point pour voir les détails.")+"</div>"}
+ const w=who(id),g=geoInfo(id),c=!!S.conn[id];
+ const sub=g?("📍 "+E(g.txt)):T("Hita akaiky","À proximité");
+ return "<div class='rdr-card' style='--bc:"+colOf(id)+"'><div class='av2'>"+E(initial(w.label))+"</div><div class='tx'><b>"+E(w.label)+"</b><small>"+sub+"</small><small>"+(c?"✅ "+T("Mifandray","Connecté")+" · ":"")+badge(id)+"</small></div><div class='bt'>"
+  +(c?"<button class='oc-b' onclick='BTAOC.chat(\""+E(id)+"\")'>"+T("Resaho","Discuter")+"</button>":"<button class='oc-b' onclick='BTAOC.connect(\""+E(id)+"\")'>"+T("Mifandray","Se connecter")+"</button>")+"</div></div>";
+}
+function pick(id){S.sel=(S.sel===id?null:id);const c=document.getElementById("rdr-card");if(c){c.innerHTML=selHTML();updateBlips()}else paint()}
+function blip(id){pick(id)}
+function radarHTML(){
+ compassInit();
+ const R=S.geo.range,lab=(f,t,l)=>geoLive()?"<span class='rdr-rl' style='left:"+l+"%;top:"+t+"%'>"+fmtD(R*f)+"</span>":"";
+ return "<div class='rdr"+(S.running?"":" idle")+"' id='rdr'><div class='rdr-st'><i class='rdr-ring a'></i><i class='rdr-ring b'></i><i class='rdr-ring c'></i><i class='rdr-ring d'></i><div class='rdr-sw'></div>"
+  +lab(1,18.5,81.5)+lab(.5,41.5,58.5)+"</div>"
+  +"<div class='rdr-rot' id='rdr-rot'><i class='rdr-ax v'></i><i class='rdr-ax h'></i><span class='rdr-cd n'>N</span><span class='rdr-cd e'>E</span><span class='rdr-cd s'>S</span><span class='rdr-cd o'>O</span>"+blipsHTML()+"</div>"
+  +"<div class='rdr-me'></div>"
+  +"</div>"
+  +"<div class='rdr-hint'><span id='rdr-hint'>"+E(hintText())+"</span>"+(geoLive()?"<button class='rdr-cp"+(CP.up?"":" off")+"' id='rdr-cp' onclick='BTAOC.compass()'>🧭 "+T("Boussole","Boussole")+"</button>":"")+"</div><div id='rdr-card'>"+selHTML()+"</div>";
+}
 function updateBlips(){
- try{const rd=document.querySelector(".oc-rd");if(!rd||!rd.querySelectorAll)return;
-  rd.querySelectorAll(".oc-bl").forEach(e=>e.remove());rd.insertAdjacentHTML("beforeend",blipsHTML());
-  const gi=document.getElementById("oc-geo-info");if(gi)gi.textContent=geoInfoText()}catch(e){}
+ try{
+  const rot=document.getElementById("rdr-rot");
+  if(rot){
+   const want=blipData(),have={};
+   rot.querySelectorAll(".rdr-b").forEach(e=>{have[e.dataset.id]=e});
+   want.forEach(b=>{
+    const e=have[b.id];
+    if(e){e.style.left=b.x.toFixed(1)+"%";e.style.top=b.y.toFixed(1)+"%";e.className="rdr-b"+b.cls;delete have[b.id]}
+    else rot.insertAdjacentHTML("beforeend",blipOne(b));
+   });
+   Object.keys(have).forEach(k=>have[k].remove());
+  }
+  const gi=document.getElementById("oc-geo-info");if(gi)gi.textContent=geoInfoText();
+  const hn=document.getElementById("rdr-hint");if(hn)hn.textContent=hintText();
+  const cd=document.getElementById("rdr-card");if(cd)cd.innerHTML=selHTML();
+ }catch(e){}
+}
+const tg=(ic,title,sub,on,act,cls)=>"<div class='oc-tg'><span class='ti'>"+ic+"</span><div><b>"+title+"</b><small class='"+(on?"g":"w")+"'>"+sub+"</small></div><button class='sw"+(on?" on":"")+"' role='switch' aria-checked='"+(on?"true":"false")+"' "+(cls==="lock"&&on?"disabled":"onclick='"+act+"'")+"><i></i></button></div>";
+function chipsHTML(){
+ const r=S.radio;if(!r)return "";
+ const on=T("Mandeha","Actif"),off=T("Tsindrio hanamafy","Touchez pour activer");
+ let h="<div class='oc-c oc-tgs'>";
+ if(r.btExists)h+=tg("🔵","Bluetooth",r.bluetooth?on:off,r.bluetooth,"BTAOC.enableBt()","lock");
+ h+=tg("📶","Wi-Fi",r.wifi?on:off,r.wifi,"BTAOC.openSet(\"wifi\")","lock");
+ if(r.locationNeeded)h+=tg("📍",T("Toerana","Localisation"),r.location?on:off,r.location,"BTAOC.openSet(\"location\")","lock");
+ h+=tg("🔔",T("Fanamarihana","Notifications"),r.notifications!==false?on:off,r.notifications!==false,"BTAOC.reqNotif()","lock");
+ h+=tg("🎙",T("Mikrô","Micro"),r.mic!==false?on:off,r.mic!==false,"BTAOC.reqMic()","lock");
+ h+=tg("🛡","BTA",idOk()?T("Voamarina","Vérifié"):(S.idBusy?"…":T("Tsindrio hanamarina","Touchez pour vérifier")),idOk(),"BTAOC.ensureId()","lock");
+ return h+"</div>";
 }
 function geoHTML(){
  const g=S.geo;
- let h="<div class='oc-c oc-geo'><div class='oc-r' style='padding-top:0'><div><b>📍 "+T("Halavirana tena izy (GPS)","Distances réelles (GPS)")+"</b><small>"+T("Mampiseho ny halavirana sy ny lalan'ireo mizara ny toerany.","Affiche la distance et la direction de ceux qui partagent leur position.")+"</small></div>"
-  +"<button class='oc-b"+(g.on?"":" s")+"' onclick='BTAOC.geoToggle()'>"+(g.on?T("Mandeha","Actif"):T("Alefaso","Activer"))+"</button></div>";
+ let h="<div class='oc-c oc-tgs oc-geo'>"+tg("🧭",T("Halavirana tena izy (GPS)","Distances réelles (GPS)"),g.on?T("Mandeha","Actif"):T("Tsy mandeha","Désactivé"),g.on,"BTAOC.geoToggle()");
  if(g.on){
-  h+="<div class='oc-rng'>"+[100,500,2000,10000].map(m=>"<button class='oc-b"+(g.range===m?"":" s")+"' onclick='BTAOC.geoRange("+m+")'>"+fmtD(m)+"</button>").join("")+"</div>";
+  h+="<div class='seg'>"+[100,500,2000,10000].map(m=>"<button class='"+(g.range===m?"on":"")+"' onclick='BTAOC.geoRange("+m+")'>"+fmtD(m)+"</button>").join("")+"</div>";
   if(g.share){
-   h+="<div class='oc-r'><div><b>🟢 "+T("Mizara ny toerana","Vous partagez votre position")+"</b><small>"+(g.until?T("hatramin'ny ","jusqu'à ")+new Date(g.until).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):T("mandra-pitsahanana","jusqu'à l'arrêt"))+"</small></div><button class='oc-b r' onclick='BTAOC.geoStop()'>⏹ "+T("Atsaharo","Arrêter")+"</button></div>";
+   h+=tg("🟢",T("Mizara ny toerana","Partage de ma position"),(g.until?T("hatramin'ny ","jusqu'à ")+new Date(g.until).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):T("mandra-pitsahanana","jusqu'à l'arrêt")),true,"BTAOC.geoStop()");
   }else if(g.choose){
-   h+="<p class='oc-n'>"+T("Hizara ny toeranao GPS amin'ireo finday <b>voamarina</b> mifandray aminao ihany. Mijanona rehefa mivoaka ny app. Azonao atsaharina avy hatrany.","Votre position GPS sera partagée uniquement avec les téléphones <b>vérifiés</b> connectés à vous. Le partage s'arrête quand l'application se ferme. Vous pouvez l'arrêter à tout moment.")+"</p><div class='oc-rng'>"
-    +"<button class='oc-b' onclick='BTAOC.geoShare(15)'>15 min</button><button class='oc-b' onclick='BTAOC.geoShare(60)'>1 "+T("ora","h")+"</button><button class='oc-b s' onclick='BTAOC.geoShare(0)'>"+T("Mandra-pitsahanana","Jusqu'à l'arrêt")+"</button><button class='oc-b s' onclick='BTAOC.geoChoose(false)'>✕</button></div>";
+   h+="<p class='oc-n'>"+T("Hizara ny toeranao GPS amin'ireo finday <b>voamarina</b> mifandray aminao ihany. Mijanona rehefa mivoaka ny app. Azonao atsaharina avy hatrany.","Votre position GPS sera partagée uniquement avec les téléphones <b>vérifiés</b> connectés à vous. Le partage s'arrête quand l'application se ferme. Vous pouvez l'arrêter à tout moment.")+"</p><div class='seg'>"
+    +"<button onclick='BTAOC.geoShare(15)'>15 min</button><button onclick='BTAOC.geoShare(60)'>1 "+T("ora","h")+"</button><button onclick='BTAOC.geoShare(0)'>"+T("Mandra-pitsahanana","Jusqu'à l'arrêt")+"</button><button onclick='BTAOC.geoChoose(false)'>✕</button></div>";
   }else{
-   h+="<div class='oc-r'><div><b>📡 "+T("Hizara ny toerako","Partager ma position")+"</b><small>"+T("Tsy mizara na inona na inona raha tsy tsindrianao.","Rien n'est partagé tant que vous n'appuyez pas.")+"</small></div><button class='oc-b' onclick='BTAOC.geoChoose(true)'>"+T("Hizara","Partager")+"</button></div>";
+   h+=tg("📡",T("Hizara ny toerako","Partager ma position"),T("Tsy mizara raha tsy tsindrianao.","Rien n'est partagé tant que vous n'activez pas."),false,"BTAOC.geoChoose(true)");
   }
   h+="<p class='oc-n' id='oc-geo-info' style='text-align:center'>"+E(geoInfoText())+"</p>";
  }
  return h+"</div>";
 }
-function radarHTML(){
- return "<div class='oc-rd"+(S.running?"":" idle")+(geoLive()?" geo":"")+"'><div class='oc-sw'></div><div class='oc-me'></div><span class='oc-nn'>N</span>"+blipsHTML()+"</div>";
-}
+
 const badge=id=>{const x=S.ident[id];if(!(x&&x.ok))return "⚠️ "+T("tsy voamarina","non vérifié");const w=who(id);return "✅ BTA · "+E(roleTxt(x.role))+(w.named?"":" · "+T("anarana tsy voamarina","nom non vérifié"))};
 function listHTML(){
  const st=S.st||{};
  const n=Object.keys(S.peers).length+Object.keys(S.conn).filter(id=>!S.peers[id]).length;
- let h=head("Offline Connect","go(\"home\")")+chipsHTML()+radarHTML()+geoHTML();
+ let h=head("Offline Connect","go(\"home\")")+radarHTML();
  h+="<p class='oc-sub'>"+(S.running?T("Mikaroka… finday hita: ","Recherche en cours… appareils trouvés : ")+n:T("Tsindrio ny bokotra mba hikaroka finday akaiky (tsy mila Internet).","Appuyez pour chercher des appareils proches (sans Internet)."))+"</p>";
  h+=S.running?"<button class='oc-go stop' onclick='BTAOC.stop()'>⏹ "+T("Atsaharo","Arrêter")+"</button>"
   :"<button class='oc-go' "+(S.busy?"disabled":"")+" onclick='BTAOC.start()'>📡 "+(S.busy?"…":T("Hikaroka finday akaiky","Rechercher des appareils"))+"</button>";
+ h+=geoHTML()+chipsHTML();
  if(S.idErr)h+="<div class='oc-e' style='text-align:center'>🛡 "+E(S.idErr)+"</div>";
  if(S.err)h+="<div class='oc-e' id='oc-er' style='text-align:center'>"+E(S.err)+"</div>";
  if(S.req){const r=S.req;
@@ -448,6 +577,6 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)return;sync
 setInterval(()=>{if(curTab()==="oc"&&!S.chat&&!document.hidden)checkRadios().then(ch=>{if(ch)paint()})},2500);
 hook();syncNative().then(()=>dot());
 window.BTAOC_X=window.BTAOC_X||{};window.BTAOC_X.refresh=()=>paint();
-window.BTAOC={geoToggle,geoRange,geoChoose,geoShare,geoStop,room:openRoom,ensureId:()=>ensureIdentity(true),blip,reqNotif,reqMic,callPeer,callAccept,callReject,callEnd,callMute,callSpeaker,open,enableBt,openSet,start,stop,connect,accept,rejectReq,disc,chat:openChat,closeChat,send};
+window.BTAOC={pick,compass:compassToggle,geoToggle,geoRange,geoChoose,geoShare,geoStop,room:openRoom,ensureId:()=>ensureIdentity(true),blip,reqNotif,reqMic,callPeer,callAccept,callReject,callEnd,callMute,callSpeaker,open,enableBt,openSet,start,stop,connect,accept,rejectReq,disc,chat:openChat,closeChat,send};
 window.BTA_CONNECT={status:()=>P().status(),start:n=>P().start({name:n||myName()}),stop:()=>P().stop(),on:(e,f)=>P().addListener(e,f)};
 })();
