@@ -111,7 +111,7 @@ function hook(){
  P().addListener("geoFix",o=>{S.geo.fix=o;updateBlips()});
  P().addListener("geoPeer",o=>{if(o.off)delete S.geo.peers[o.id];else S.geo.peers[o.id]=o;updateBlips();if(curTab()==="oc"&&!S.chat)paintSoft()});
  P().addListener("geoState",o=>{applyGeo(o);paint()});
- P().addListener("roomMsg",o=>{if(o.y&&o.y!=="m")return;addMsg("room","th",o.text,o.ts,{s:o.studentId,n:o.name});
+ P().addListener("roomMsg",o=>{addMsg("room","th",o.text,o.ts,{s:o.studentId,n:o.name});
   if(S.chat&&S.chat.room&&curTab()==="oc")drawMsgs();else{S.unread.room=(S.unread.room||0)+1;dot();paint()}});
  P().addListener("peerIdentity",o=>{S.ident[o.id]=o;note((o.ok?"✔ identité vérifiée : ":"✘ identité refusée : ")+(o.name||o.id)+(o.reason?" ("+o.reason+")":""));paint()});
  P().addListener("message",o=>{
@@ -213,7 +213,6 @@ const idOk=()=>!!(S.idn&&S.idn.cert);
 async function syncNative(){
  try{
   const ib=await P().drainInbox(),items=ib.items||[];
-  (ib.raws||[]).forEach(r=>{try{window.BTAOC_X&&window.BTAOC_X.onRaw&&window.BTAOC_X.onRaw(r)}catch(e){}});
   items.forEach(m=>{if(m.id==="room"){addMsg("room","th",m.text,m.ts,{s:m.name});if(!(S.chat&&S.chat.room&&curTab()==="oc"))S.unread.room=(S.unread.room||0)+1;return}const w=who(m.id,m.name);addMsg(w.key,"th",m.text,m.ts);if(!(S.chat&&S.chat.id===m.id&&curTab()==="oc"))S.unread[w.key]=(S.unread[w.key]||0)+1});
   if(items.length)dot();
   const pr=await P().pendingRequests();
@@ -390,8 +389,6 @@ function listHTML(){
  const ids=Object.keys(S.peers),cids=Object.keys(S.conn);
  const nR=S.unread.room||0;
  h+="<button class='oc-room' onclick='BTAOC.room()'><span style='font-size:24px'>💬</span><span style='flex:1;text-align:left'><b>"+T("Salon akaiky","Salon de proximité")+"</b><small style='display:block;opacity:.75;font-weight:500'>"+T("Hafatra ho an'ny rehetra akaiky, voasonia amin'ny identité BTA","Message à toutes les personnes proches, signé avec l'identité BTA")+"</small></span>"+(nR?"<span class='oc-bd'>"+nR+"</span>":"<span>›</span>")+"</button>";
- const nF=(window.BTAOC_X&&window.BTAOC_X.forumUnread)?window.BTAOC_X.forumUnread():0;
- h+="<button class='oc-room' onclick='BTAOC.forum&&BTAOC.forum()'><span style='font-size:24px'>📚</span><span style='flex:1;text-align:left'><b>"+T("Forum akaiky","Forum de proximité")+"</b><small style='display:block;opacity:.75;font-weight:500'>"+T("Lohahevitra sy valiny, tahirizina ao amin'ny finday ary ifampizarana rehefa mifandray","Sujets et réponses, gardés sur le téléphone et échangés dès qu'on se connecte")+"</small></span>"+(nF?"<span class='oc-bd'>"+nF+"</span>":"<span>›</span>")+"</button>";
  if(ids.length||cids.length){
   h+="<div class='oc-c' style='margin-top:12px'><b>"+T("Finday akaiky","Appareils proches")+"</b>";
   cids.forEach(id=>{const w=who(id),u=S.unread[w.key]||0;
@@ -447,7 +444,6 @@ if(typeof b0==="function")window.goBack=function(){
 document.addEventListener("visibilitychange",()=>{if(document.hidden)return;syncNative().then(()=>{dot();if(curTab()==="oc"&&!S.chat)return checkRadios().then(paint);paint()})});
 setInterval(()=>{if(curTab()==="oc"&&!S.chat&&!document.hidden)checkRadios().then(ch=>{if(ch)paint()})},2500);
 hook();syncNative().then(()=>dot());
-window.BTAOC_X=window.BTAOC_X||{};window.BTAOC_X.refresh=()=>paint();
 window.BTAOC={geoToggle,geoRange,geoChoose,geoShare,geoStop,room:openRoom,ensureId:()=>ensureIdentity(true),blip,reqNotif,reqMic,callPeer,callAccept,callReject,callEnd,callMute,callSpeaker,open,enableBt,openSet,start,stop,connect,accept,rejectReq,disc,chat:openChat,closeChat,send};
 window.BTA_CONNECT={status:()=>P().status(),start:n=>P().start({name:n||myName()}),stop:()=>P().stop(),on:(e,f)=>P().addListener(e,f)};
 })();

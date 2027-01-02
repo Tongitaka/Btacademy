@@ -75,7 +75,6 @@ class BtaConnectPlugin : Plugin() {
         const val CTL: Byte = 0x01
         const val ROOM: Byte = 0x02
         const val POS: Byte = 0x03
-        const val APP: Byte = 0x04
     }
 
     private val serviceId = "mg.brieville.bta.connect"
@@ -455,11 +454,6 @@ class BtaConnectPlugin : Plugin() {
         return n
     }
 
-    private fun signedData(id: String, y: String?, sid: String, ts: Long, th: String, ti: String, text: String): ByteArray =
-        (if (y == null) id + "|" + sid + "|" + ts + "|" + text
-        else id + "|" + y + "|" + sid + "|" + ts + "|" + th + "|" + ti + "|" + text).toByteArray(Charsets.UTF_8)
-
-    /** Salon (y = "m"), lohahevitra du forum (y = "th") et valiny (y = "rp") : même enveloppe signée, même relais. */
     private fun handleRoom(from: String, json: String) {
         try {
             val o = JSONObject(json)
@@ -468,23 +462,15 @@ class BtaConnectPlugin : Plugin() {
             val sid = o.getString("s")
             val ts = o.getLong("ts")
             val text = o.getString("b")
-            val y: String? = if (o.has("y")) o.getString("y") else null
-            val type = y ?: "m"
-            if (type != "m" && type != "th" && type != "rp") return
-            val th = o.optString("th", "")
-            val ti = o.optString("ti", "")
-            if (text.isEmpty() || text.length > (if (type == "m") 500 else 1200)) return
-            if (th.length > 40 || ti.length > 80) return
-            if (type == "th" && ti.isEmpty()) return
-            if (type == "rp" && th.isEmpty()) return
+            if (text.isEmpty() || text.length > 500) return
             val now = System.currentTimeMillis()
-            val window = if (type == "m") 86400000L else 30L * 86400000L
-            if (ts < now - window || ts > now + 86400000L) return
+            if (ts < now - 86400000L || ts > now + 86400000L) return
             val info = OcIdentity.parseCert(o.getString("c"), o.getString("cs"), trusted) ?: return
             val ek = o.getString("ek")
             val sk = o.getString("sk")
             if (info.studentId != sid || !OcIdentity.fpMatches(info.keyFp, ek, sk)) return
-            if (!OcIdentity.verifySig(sk, signedData(id, y, sid, ts, th, ti, text), OcIdentity.decodeAny(o.getString("sg")))) return
+            val data = (id + "|" + sid + "|" + ts + "|" + text).toByteArray(Charsets.UTF_8)
+            if (!OcIdentity.verifySig(sk, data, OcIdentity.decodeAny(o.getString("sg")))) return
             val name = o.optString("n", "").take(40)
             val ev = JSObject()
             ev.put("id", id)
@@ -492,28 +478,11 @@ class BtaConnectPlugin : Plugin() {
             ev.put("name", name)
             ev.put("text", text)
             ev.put("ts", ts)
-            ev.put("y", type)
-            ev.put("th", th)
-            ev.put("ti", ti)
-            val fresh = ts > now - 600000L
-            if (type == "m") {
-                if (visible) {
-                    notifyListeners("roomMsg", ev)
-                } else {
-                    OcStore.addMsg(context, "room", sid, text, ts)
-                    OcNotif.message(context, "Salon" + (if (name.isNotEmpty()) " · " + name else ""), text)
-                }
+            if (visible) {
+                notifyListeners("roomMsg", ev)
             } else {
-                ev.put("raw", json)
-                if (visible) {
-                    notifyListeners("roomMsg", ev)
-                } else {
-                    OcStore.addRaw(context, json)
-                    if (fresh) {
-                        val head = if (type == "th") "Forum · " + ti else "Forum · valiny"
-                        OcNotif.message(context, head, (if (name.isNotEmpty()) name + ": " else "") + text)
-                    }
-                }
+                OcStore.addMsg(context, "room", sid, text, ts)
+                OcNotif.message(context, "Salon" + (if (name.isNotEmpty()) " · " + name else ""), text)
             }
             val hops = o.optInt("h", 0)
             if (hops > 1) {
@@ -524,128 +493,50 @@ class BtaConnectPlugin : Plugin() {
         }
     }
 
-    private fun buildPost(type: String, thIn: String, ti: String, text: String): JSONObject? {
-        val own = ownCert() ?: return null
-        val me = OcIdentity.ensure(context)
-        val idb = ByteArray(8)
-        java.security.SecureRandom().nextBytes(idb)
-        val id = idb.joinToString("") { "%02x".format(it) }
-        val th = if (type == "th") id else thIn
-        val ts = System.currentTimeMillis()
-        val sid = own.third.studentId
-        val sg = OcIdentity.sign(signedData(id, type, sid, ts, th, ti, text))
-        val o = JSONObject()
-        o.put("i", id)
-        o.put("s", sid)
-        o.put("n", myName)
-        o.put("ts", ts)
-        o.put("b", text)
-        o.put("y", type)
-        if (th.isNotEmpty()) o.put("th", th)
-        if (ti.isNotEmpty()) o.put("ti", ti)
-        o.put("h", 4)
-        o.put("c", own.first)
-        o.put("cs", own.second)
-        o.put("ek", me.encKey)
-        o.put("sk", me.sigKey)
-        o.put("sg", Base64.encodeToString(sg, Base64.NO_WRAP))
-        return o
-    }
-
-    private fun sendPost(call: PluginCall, type: String, th: String, ti: String, text: String) {
-        val maxLen = if (type == "m") 500 else 1200
-        val body = text.trim().take(maxLen)
-        if (body.isEmpty()) {
+    @PluginMethod
+    fun roomSend(call: PluginCall) {
+        val text = (call.getString("text") ?: "").trim().take(500)
+        if (text.isEmpty()) {
             call.reject("vide")
             return
         }
-        if (type == "th" && ti.trim().isEmpty()) {
-            call.reject("titre_vide")
+        val own = ownCert()
+        if (own == null) {
+            call.reject("pas_de_certificat")
             return
         }
         try {
-            val o = buildPost(type, th.take(40), ti.trim().take(80), body)
-            if (o == null) {
-                call.reject("pas_de_certificat")
-                return
-            }
-            val id = o.getString("i")
+            val me = OcIdentity.ensure(context)
+            val idb = ByteArray(8)
+            java.security.SecureRandom().nextBytes(idb)
+            val id = idb.joinToString("") { "%02x".format(it) }
+            val ts = System.currentTimeMillis()
+            val sid = own.third.studentId
+            val sg = OcIdentity.sign((id + "|" + sid + "|" + ts + "|" + text).toByteArray(Charsets.UTF_8))
+            val o = JSONObject()
+            o.put("i", id)
+            o.put("s", sid)
+            o.put("n", myName)
+            o.put("ts", ts)
+            o.put("b", text)
+            o.put("h", 4)
+            o.put("c", own.first)
+            o.put("cs", own.second)
+            o.put("ek", me.encKey)
+            o.put("sk", me.sigKey)
+            o.put("sg", Base64.encodeToString(sg, Base64.NO_WRAP))
             markSeen(id)
             val n = relayRoom(o.toString(), null)
             val r = JSObject()
             r.put("id", id)
-            r.put("ts", o.getLong("ts"))
+            r.put("ts", ts)
             r.put("sent", n)
-            r.put("raw", o.toString())
             call.resolve(r)
         } catch (e: Exception) {
             call.reject("salon: " + (e.message ?: "?"))
         }
     }
 
-    @PluginMethod
-    fun roomSend(call: PluginCall) {
-        sendPost(call, "m", "", "", call.getString("text") ?: "")
-    }
-
-    /** Publication du forum : y = "th" (lohahevitra, ti = titre) ou "rp" (valiny, th = identifiant du fil). */
-    @PluginMethod
-    fun postSend(call: PluginCall) {
-        val y = call.getString("y") ?: "m"
-        if (y != "m" && y != "th" && y != "rp") {
-            call.reject("type_invalide")
-            return
-        }
-        if (y == "rp" && (call.getString("th") ?: "").isEmpty()) {
-            call.reject("fil_manquant")
-            return
-        }
-        sendPost(call, y, call.getString("th") ?: "", call.getString("ti") ?: "", call.getString("text") ?: "")
-    }
-
-    /** Envoie une publication déjà signée à UN pair (rattrapage à la connexion). Pas de relais (h = 0). */
-    @PluginMethod
-    fun peerPost(call: PluginCall) {
-        val id = call.getString("id")
-        val json = call.getString("json")
-        if (id == null || json == null || !connected.contains(id)) {
-            call.reject("non_connecte")
-            return
-        }
-        try {
-            val o = JSONObject(json)
-            o.put("h", 0)
-            val body = o.toString().toByteArray(Charsets.UTF_8)
-            val pkt = ByteArray(body.size + 1)
-            pkt[0] = ROOM
-            System.arraycopy(body, 0, pkt, 1, body.size)
-            client?.sendPayload(id, Payload.fromBytes(pkt))
-            call.resolve()
-        } catch (e: Exception) {
-            call.reject("json_invalide")
-        }
-    }
-
-    /** Message applicatif court (≤ 24 ko) vers un pair vérifié : protocole du forum (HAVE…). */
-    @PluginMethod
-    fun appSend(call: PluginCall) {
-        val id = call.getString("id")
-        val text = call.getString("text")
-        if (id == null || text == null || !connected.contains(id) || !verified.containsKey(id)) {
-            call.reject("non_connecte")
-            return
-        }
-        val body = text.toByteArray(Charsets.UTF_8)
-        if (body.size > 24000) {
-            call.reject("trop_long")
-            return
-        }
-        val pkt = ByteArray(body.size + 1)
-        pkt[0] = APP
-        System.arraycopy(body, 0, pkt, 1, body.size)
-        client?.sendPayload(id, Payload.fromBytes(pkt))
-        call.resolve()
-    }
 
     /* ---------- GEO CONNECT : GPS local, partage consenti, positions des pairs vérifiés ---------- */
 
@@ -1173,7 +1064,6 @@ class BtaConnectPlugin : Plugin() {
     fun drainInbox(call: PluginCall) {
         val r = JSObject()
         r.put("items", OcStore.drain(context))
-        r.put("raws", OcStore.drainRaw(context))
         call.resolve(r)
     }
 
@@ -1458,15 +1348,6 @@ class BtaConnectPlugin : Plugin() {
             val bytes = payload.asBytes() ?: return
             if (bytes.isNotEmpty() && bytes[0] == OcAudio.MAGIC) {
                 if (callState == "active" && endpointId == callPeer) audio.enqueue(bytes)
-                return
-            }
-            if (bytes.isNotEmpty() && bytes[0] == APP) {
-                if (verified.containsKey(endpointId)) {
-                    val ev = JSObject()
-                    ev.put("id", endpointId)
-                    ev.put("text", String(bytes, 1, bytes.size - 1, Charsets.UTF_8))
-                    notifyListeners("appMsg", ev)
-                }
                 return
             }
             if (bytes.isNotEmpty() && bytes[0] == POS) {
