@@ -37,4 +37,30 @@ object OcStore {
         prefs(ctx).edit().remove("inbox").apply()
         return a
     }
+
+    /** Publications du forum (enveloppes signées, déjà vérifiées) reçues pendant que l'interface était en pause. */
+    @Synchronized
+    fun addRaw(ctx: Context, json: String) {
+        val src = try {
+            JSONArray(prefs(ctx).getString("rawq", "[]"))
+        } catch (e: Exception) {
+            JSONArray()
+        }
+        val a = JSONArray()
+        val start = if (src.length() >= 200) src.length() - 199 else 0
+        for (i in start until src.length()) a.put(src.get(i))
+        a.put(json)
+        prefs(ctx).edit().putString("rawq", a.toString()).apply()
+    }
+
+    @Synchronized
+    fun drainRaw(ctx: Context): JSONArray {
+        val a = try {
+            JSONArray(prefs(ctx).getString("rawq", "[]"))
+        } catch (e: Exception) {
+            JSONArray()
+        }
+        prefs(ctx).edit().remove("rawq").apply()
+        return a
+    }
 }

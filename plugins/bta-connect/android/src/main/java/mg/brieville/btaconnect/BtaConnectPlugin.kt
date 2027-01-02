@@ -5,6 +5,8 @@ import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.content.Intent
+import android.location.Location
+import android.location.LocationListener
 import android.location.LocationManager
 import android.net.wifi.WifiManager
 import android.media.AudioManager
@@ -12,6 +14,7 @@ import android.media.Ringtone
 import android.media.RingtoneManager
 import android.media.ToneGenerator
 import android.os.Build
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
@@ -60,7 +63,8 @@ import com.google.android.gms.nearby.connection.Strategy
         Permission(alias = "bt", strings = ["android.permission.BLUETOOTH_SCAN", "android.permission.BLUETOOTH_ADVERTISE", "android.permission.BLUETOOTH_CONNECT"]),
         Permission(alias = "wifi", strings = ["android.permission.NEARBY_WIFI_DEVICES"]),
         Permission(alias = "notif", strings = ["android.permission.POST_NOTIFICATIONS"]),
-        Permission(alias = "mic", strings = ["android.permission.RECORD_AUDIO"])
+        Permission(alias = "mic", strings = ["android.permission.RECORD_AUDIO"]),
+        Permission(alias = "geo", strings = [Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION])
     ]
 )
 class BtaConnectPlugin : Plugin() {
@@ -69,6 +73,9 @@ class BtaConnectPlugin : Plugin() {
         @Volatile
         var current: BtaConnectPlugin? = null
         const val CTL: Byte = 0x01
+        const val ROOM: Byte = 0x02
+        const val POS: Byte = 0x03
+        const val APP: Byte = 0x04
     }
 
     private val serviceId = "mg.brieville.bta.connect"
@@ -92,6 +99,33 @@ class BtaConnectPlugin : Plugin() {
     private val verified = HashMap<String, PeerHello>()
     private var trusted: List<String> = emptyList()
     private var myName = "BTA"
+    private val seenIds = LinkedHashSet<String>()
+
+    // GEO CONNECT : position GPS, partagée seulement avec le consentement de l'utilisateur et seulement avec des pairs vérifiés
+    private var geoOn = false
+    private var geoWanted = false
+    private var shareUntil = 0L
+    private var lastSent = 0L
+    private var lastFix: Location? = null
+    private val peerPos = HashMap<String, JSObject>()
+    private val shareExpiry = Runnable { setShare(false, 0) }
+    private val geoListener = object : LocationListener {
+        override fun onLocationChanged(l: Location) {
+            val prev = lastFix
+            if (prev == null || l.accuracy <= prev.accuracy + 20f || l.time - prev.time > 15000L) lastFix = l
+            val o = JSObject()
+            o.put("lat", l.latitude)
+            o.put("lon", l.longitude)
+            o.put("acc", l.accuracy.toDouble())
+            o.put("ts", l.time)
+            notifyListeners("geoFix", o)
+            broadcastPos(l)
+        }
+
+        override fun onProviderEnabled(provider: String) {}
+        override fun onProviderDisabled(provider: String) {}
+        override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
+    }
     private var running = false
     private var client: ConnectionsClient? = null
     private val peers = HashMap<String, String>()
@@ -392,6 +426,391 @@ class BtaConnectPlugin : Plugin() {
         call.resolve(r)
     }
 
+
+    /* ---------- salon de proximité : messages signés, relayés de proche en proche (TTL 4) ---------- */
+
+    private fun markSeen(id: String): Boolean {
+        return synchronized(seenIds) {
+            val added = seenIds.add(id)
+            if (added && seenIds.size > 500) {
+                val iter = seenIds.iterator()
+                iter.next()
+                iter.remove()
+            }
+            added
+        }
+    }
+
+    private fun relayRoom(json: String, except: String?): Int {
+        val body = json.toByteArray(Charsets.UTF_8)
+        val pkt = ByteArray(body.size + 1)
+        pkt[0] = ROOM
+        System.arraycopy(body, 0, pkt, 1, body.size)
+        var n = 0
+        for (id in connected) {
+            if (id == except) continue
+            client?.sendPayload(id, Payload.fromBytes(pkt))
+            n++
+        }
+        return n
+    }
+
+    private fun signedData(id: String, y: String?, sid: String, ts: Long, th: String, ti: String, text: String): ByteArray =
+        (if (y == null) id + "|" + sid + "|" + ts + "|" + text
+        else id + "|" + y + "|" + sid + "|" + ts + "|" + th + "|" + ti + "|" + text).toByteArray(Charsets.UTF_8)
+
+    /** Salon (y = "m"), lohahevitra du forum (y = "th") et valiny (y = "rp") : même enveloppe signée, même relais. */
+    private fun handleRoom(from: String, json: String) {
+        try {
+            val o = JSONObject(json)
+            val id = o.getString("i")
+            if (id.length > 40 || !markSeen(id)) return
+            val sid = o.getString("s")
+            val ts = o.getLong("ts")
+            val text = o.getString("b")
+            val y: String? = if (o.has("y")) o.getString("y") else null
+            val type = y ?: "m"
+            if (type != "m" && type != "th" && type != "rp") return
+            val th = o.optString("th", "")
+            val ti = o.optString("ti", "")
+            if (text.isEmpty() || text.length > (if (type == "m") 500 else 1200)) return
+            if (th.length > 40 || ti.length > 80) return
+            if (type == "th" && ti.isEmpty()) return
+            if (type == "rp" && th.isEmpty()) return
+            val now = System.currentTimeMillis()
+            val window = if (type == "m") 86400000L else 30L * 86400000L
+            if (ts < now - window || ts > now + 86400000L) return
+            val info = OcIdentity.parseCert(o.getString("c"), o.getString("cs"), trusted) ?: return
+            val ek = o.getString("ek")
+            val sk = o.getString("sk")
+            if (info.studentId != sid || !OcIdentity.fpMatches(info.keyFp, ek, sk)) return
+            if (!OcIdentity.verifySig(sk, signedData(id, y, sid, ts, th, ti, text), OcIdentity.decodeAny(o.getString("sg")))) return
+            val name = o.optString("n", "").take(40)
+            val ev = JSObject()
+            ev.put("id", id)
+            ev.put("studentId", sid)
+            ev.put("name", name)
+            ev.put("text", text)
+            ev.put("ts", ts)
+            ev.put("y", type)
+            ev.put("th", th)
+            ev.put("ti", ti)
+            val fresh = ts > now - 600000L
+            if (type == "m") {
+                if (visible) {
+                    notifyListeners("roomMsg", ev)
+                } else {
+                    OcStore.addMsg(context, "room", sid, text, ts)
+                    OcNotif.message(context, "Salon" + (if (name.isNotEmpty()) " · " + name else ""), text)
+                }
+            } else {
+                ev.put("raw", json)
+                if (visible) {
+                    notifyListeners("roomMsg", ev)
+                } else {
+                    OcStore.addRaw(context, json)
+                    if (fresh) {
+                        val head = if (type == "th") "Forum · " + ti else "Forum · valiny"
+                        OcNotif.message(context, head, (if (name.isNotEmpty()) name + ": " else "") + text)
+                    }
+                }
+            }
+            val hops = o.optInt("h", 0)
+            if (hops > 1) {
+                o.put("h", hops - 1)
+                relayRoom(o.toString(), from)
+            }
+        } catch (e: Exception) {
+        }
+    }
+
+    private fun buildPost(type: String, thIn: String, ti: String, text: String): JSONObject? {
+        val own = ownCert() ?: return null
+        val me = OcIdentity.ensure(context)
+        val idb = ByteArray(8)
+        java.security.SecureRandom().nextBytes(idb)
+        val id = idb.joinToString("") { "%02x".format(it) }
+        val th = if (type == "th") id else thIn
+        val ts = System.currentTimeMillis()
+        val sid = own.third.studentId
+        val sg = OcIdentity.sign(signedData(id, type, sid, ts, th, ti, text))
+        val o = JSONObject()
+        o.put("i", id)
+        o.put("s", sid)
+        o.put("n", myName)
+        o.put("ts", ts)
+        o.put("b", text)
+        o.put("y", type)
+        if (th.isNotEmpty()) o.put("th", th)
+        if (ti.isNotEmpty()) o.put("ti", ti)
+        o.put("h", 4)
+        o.put("c", own.first)
+        o.put("cs", own.second)
+        o.put("ek", me.encKey)
+        o.put("sk", me.sigKey)
+        o.put("sg", Base64.encodeToString(sg, Base64.NO_WRAP))
+        return o
+    }
+
+    private fun sendPost(call: PluginCall, type: String, th: String, ti: String, text: String) {
+        val maxLen = if (type == "m") 500 else 1200
+        val body = text.trim().take(maxLen)
+        if (body.isEmpty()) {
+            call.reject("vide")
+            return
+        }
+        if (type == "th" && ti.trim().isEmpty()) {
+            call.reject("titre_vide")
+            return
+        }
+        try {
+            val o = buildPost(type, th.take(40), ti.trim().take(80), body)
+            if (o == null) {
+                call.reject("pas_de_certificat")
+                return
+            }
+            val id = o.getString("i")
+            markSeen(id)
+            val n = relayRoom(o.toString(), null)
+            val r = JSObject()
+            r.put("id", id)
+            r.put("ts", o.getLong("ts"))
+            r.put("sent", n)
+            r.put("raw", o.toString())
+            call.resolve(r)
+        } catch (e: Exception) {
+            call.reject("salon: " + (e.message ?: "?"))
+        }
+    }
+
+    @PluginMethod
+    fun roomSend(call: PluginCall) {
+        sendPost(call, "m", "", "", call.getString("text") ?: "")
+    }
+
+    /** Publication du forum : y = "th" (lohahevitra, ti = titre) ou "rp" (valiny, th = identifiant du fil). */
+    @PluginMethod
+    fun postSend(call: PluginCall) {
+        val y = call.getString("y") ?: "m"
+        if (y != "m" && y != "th" && y != "rp") {
+            call.reject("type_invalide")
+            return
+        }
+        if (y == "rp" && (call.getString("th") ?: "").isEmpty()) {
+            call.reject("fil_manquant")
+            return
+        }
+        sendPost(call, y, call.getString("th") ?: "", call.getString("ti") ?: "", call.getString("text") ?: "")
+    }
+
+    /** Envoie une publication déjà signée à UN pair (rattrapage à la connexion). Pas de relais (h = 0). */
+    @PluginMethod
+    fun peerPost(call: PluginCall) {
+        val id = call.getString("id")
+        val json = call.getString("json")
+        if (id == null || json == null || !connected.contains(id)) {
+            call.reject("non_connecte")
+            return
+        }
+        try {
+            val o = JSONObject(json)
+            o.put("h", 0)
+            val body = o.toString().toByteArray(Charsets.UTF_8)
+            val pkt = ByteArray(body.size + 1)
+            pkt[0] = ROOM
+            System.arraycopy(body, 0, pkt, 1, body.size)
+            client?.sendPayload(id, Payload.fromBytes(pkt))
+            call.resolve()
+        } catch (e: Exception) {
+            call.reject("json_invalide")
+        }
+    }
+
+    /** Message applicatif court (≤ 24 ko) vers un pair vérifié : protocole du forum (HAVE…). */
+    @PluginMethod
+    fun appSend(call: PluginCall) {
+        val id = call.getString("id")
+        val text = call.getString("text")
+        if (id == null || text == null || !connected.contains(id) || !verified.containsKey(id)) {
+            call.reject("non_connecte")
+            return
+        }
+        val body = text.toByteArray(Charsets.UTF_8)
+        if (body.size > 24000) {
+            call.reject("trop_long")
+            return
+        }
+        val pkt = ByteArray(body.size + 1)
+        pkt[0] = APP
+        System.arraycopy(body, 0, pkt, 1, body.size)
+        client?.sendPayload(id, Payload.fromBytes(pkt))
+        call.resolve()
+    }
+
+    /* ---------- GEO CONNECT : GPS local, partage consenti, positions des pairs vérifiés ---------- */
+
+    private fun geoGranted(): Boolean =
+        ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
+
+    private fun startGeo(): Boolean {
+        if (geoOn) return true
+        if (!geoGranted()) return false
+        val lm = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        var any = false
+        try {
+            if (lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+                lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 4000L, 3f, geoListener, Looper.getMainLooper())
+                any = true
+            }
+        } catch (e: SecurityException) {
+        }
+        try {
+            if (lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
+                lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 6000L, 10f, geoListener, Looper.getMainLooper())
+                any = true
+            }
+        } catch (e: SecurityException) {
+        }
+        geoOn = any
+        return any
+    }
+
+    private fun stopGeo() {
+        try {
+            (context.getSystemService(Context.LOCATION_SERVICE) as LocationManager).removeUpdates(geoListener)
+        } catch (e: Exception) {
+        }
+        geoOn = false
+    }
+
+    private fun setShare(on: Boolean, minutes: Int) {
+        handler.removeCallbacks(shareExpiry)
+        if (on) {
+            val now = System.currentTimeMillis()
+            shareUntil = if (minutes > 0) now + minutes * 60000L else Long.MAX_VALUE
+            if (minutes > 0) handler.postDelayed(shareExpiry, minutes * 60000L)
+        } else {
+            if (shareUntil != 0L) for (id in verified.keys) if (connected.contains(id)) sendCtl(id, "GEOOFF")
+            shareUntil = 0L
+        }
+        notifyListeners("geoState", geoStateObj(false))
+    }
+
+    private fun broadcastPos(l: Location) {
+        if (shareUntil == 0L) return
+        val now = System.currentTimeMillis()
+        if (now > shareUntil) {
+            setShare(false, 0)
+            return
+        }
+        if (now - lastSent < 8000L) return
+        lastSent = now
+        val o = JSONObject()
+        o.put("lat", l.latitude)
+        o.put("lon", l.longitude)
+        o.put("acc", l.accuracy.toDouble())
+        val body = o.toString().toByteArray(Charsets.UTF_8)
+        val pkt = ByteArray(body.size + 1)
+        pkt[0] = POS
+        System.arraycopy(body, 0, pkt, 1, body.size)
+        for (id in verified.keys) if (connected.contains(id)) client?.sendPayload(id, Payload.fromBytes(pkt))
+    }
+
+    /** On n'accepte une position que d'un pair dont l'identité BTA est vérifiée. L'heure de réception fait foi (pas l'horloge de l'émetteur). */
+    private fun handlePos(from: String, json: String) {
+        val h = verified[from] ?: return
+        try {
+            val o = JSONObject(json)
+            val lat = o.getDouble("lat")
+            val lon = o.getDouble("lon")
+            if (lat < -90.0 || lat > 90.0 || lon < -180.0 || lon > 180.0) return
+            val ev = JSObject()
+            ev.put("id", from)
+            ev.put("studentId", h.info.studentId)
+            ev.put("lat", lat)
+            ev.put("lon", lon)
+            ev.put("acc", o.optDouble("acc", 0.0))
+            ev.put("ts", System.currentTimeMillis())
+            peerPos[from] = ev
+            notifyListeners("geoPeer", ev)
+        } catch (e: Exception) {
+        }
+    }
+
+    private fun geoStateObj(withPeers: Boolean): JSObject {
+        val r = JSObject()
+        r.put("on", geoWanted)
+        r.put("active", geoOn)
+        r.put("sharing", shareUntil != 0L)
+        r.put("until", if (shareUntil == Long.MAX_VALUE) 0L else shareUntil)
+        r.put("granted", geoGranted())
+        val f = lastFix
+        if (f != null) {
+            val o = JSObject()
+            o.put("lat", f.latitude)
+            o.put("lon", f.longitude)
+            o.put("acc", f.accuracy.toDouble())
+            o.put("ts", f.time)
+            r.put("fix", o)
+        }
+        if (withPeers) {
+            val arr = JSArray()
+            for (v in peerPos.values) arr.put(v)
+            r.put("peers", arr)
+        }
+        return r
+    }
+
+    @PluginMethod
+    fun geoEnable(call: PluginCall) {
+        if (!geoGranted()) {
+            requestPermissionForAlias("geo", call, "geoPermDone")
+            return
+        }
+        doGeoEnable(call)
+    }
+
+    @PermissionCallback
+    private fun geoPermDone(call: PluginCall) {
+        if (geoGranted()) doGeoEnable(call) else call.reject("permission_geo_refusee")
+    }
+
+    private fun doGeoEnable(call: PluginCall) {
+        geoWanted = true
+        if (!startGeo()) {
+            geoWanted = false
+            call.reject("gps_desactive")
+            return
+        }
+        call.resolve(geoStateObj(true))
+    }
+
+    @PluginMethod
+    fun geoDisable(call: PluginCall) {
+        setShare(false, 0)
+        geoWanted = false
+        stopGeo()
+        lastFix = null
+        call.resolve(geoStateObj(true))
+    }
+
+    @PluginMethod
+    fun geoShare(call: PluginCall) {
+        val on = call.getBoolean("on") ?: false
+        val minutes = call.getInt("minutes") ?: 0
+        if (on && !geoWanted) {
+            call.reject("geo_inactif")
+            return
+        }
+        setShare(on, minutes)
+        call.resolve(geoStateObj(true))
+    }
+
+    @PluginMethod
+    fun geoState(call: PluginCall) {
+        call.resolve(geoStateObj(true))
+    }
+
     /* ---------- appels audio 1:1 ---------- */
 
     private fun peerName(id: String): String = names[id] ?: peers[id] ?: id
@@ -441,6 +860,13 @@ class BtaConnectPlugin : Plugin() {
                 stopRingback()
                 handler.removeCallbacks(callTimeout)
                 beginAudio()
+            }
+            "GEOOFF" -> {
+                peerPos.remove(id)
+                val o = JSObject()
+                o.put("id", id)
+                o.put("off", true)
+                notifyListeners("geoPeer", o)
             }
             "REJECT", "BUSY" -> if (callState == "outgoing" && id == callPeer) endCall(cmd.lowercase(), false)
             "END" -> if (id == callPeer && callState != "idle") {
@@ -732,11 +1158,13 @@ class BtaConnectPlugin : Plugin() {
 
     override fun handleOnPause() {
         visible = false
+        stopGeo()
         super.handleOnPause()
     }
 
     override fun handleOnResume() {
         visible = true
+        if (geoWanted && !geoOn) startGeo()
         super.handleOnResume()
     }
 
@@ -745,6 +1173,7 @@ class BtaConnectPlugin : Plugin() {
     fun drainInbox(call: PluginCall) {
         val r = JSObject()
         r.put("items", OcStore.drain(context))
+        r.put("raws", OcStore.drainRaw(context))
         call.resolve(r)
     }
 
@@ -967,7 +1396,14 @@ class BtaConnectPlugin : Plugin() {
         peers.clear()
         names.clear()
         connected.clear()
+        stopGeo()
+        geoWanted = false
+        shareUntil = 0L
+        handler.removeCallbacks(shareExpiry)
+        peerPos.clear()
+        lastFix = null
         pending.clear()
+        seenIds.clear()
         hellos.clear()
         myNonces.clear()
         pendingProofs.clear()
@@ -1008,6 +1444,7 @@ class BtaConnectPlugin : Plugin() {
             pending.remove(endpointId)
             connected.remove(endpointId)
             forgetIdentity(endpointId)
+            peerPos.remove(endpointId)
             val o = JSObject()
             o.put("id", endpointId)
             o.put("name", names[endpointId] ?: peers[endpointId] ?: endpointId)
@@ -1021,6 +1458,23 @@ class BtaConnectPlugin : Plugin() {
             val bytes = payload.asBytes() ?: return
             if (bytes.isNotEmpty() && bytes[0] == OcAudio.MAGIC) {
                 if (callState == "active" && endpointId == callPeer) audio.enqueue(bytes)
+                return
+            }
+            if (bytes.isNotEmpty() && bytes[0] == APP) {
+                if (verified.containsKey(endpointId)) {
+                    val ev = JSObject()
+                    ev.put("id", endpointId)
+                    ev.put("text", String(bytes, 1, bytes.size - 1, Charsets.UTF_8))
+                    notifyListeners("appMsg", ev)
+                }
+                return
+            }
+            if (bytes.isNotEmpty() && bytes[0] == POS) {
+                handlePos(endpointId, String(bytes, 1, bytes.size - 1, Charsets.UTF_8))
+                return
+            }
+            if (bytes.isNotEmpty() && bytes[0] == ROOM) {
+                handleRoom(endpointId, String(bytes, 1, bytes.size - 1, Charsets.UTF_8))
                 return
             }
             if (bytes.isNotEmpty() && bytes[0] == CTL) {
